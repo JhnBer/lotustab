@@ -1,6 +1,8 @@
+import { Clipboard } from "@wailsio/runtime";
+
 export async function writeClipboard(text: string): Promise<boolean> {
   try {
-    await navigator.clipboard.writeText(text);
+    await Clipboard.SetText(text);
     return true;
   } catch {
     return false;
