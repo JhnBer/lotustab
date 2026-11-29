@@ -8,6 +8,8 @@ const frontendRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), 
 const repoRoot = path.resolve(frontendRoot, "..");
 const vitePort = 9333;
 const themes = ["light", "dark"];
+const viewport = { width: 1600, height: 1000 };
+const captureScale = 1.2;
 
 function fail(message) {
   console.error(message);
@@ -284,7 +286,7 @@ function shotURL(call) {
 async function capture(page, scenario, call, locale, theme) {
   const dir = path.join(repoRoot, "showcase/screenshots/generated", scenario.id, call.id);
   fs.mkdirSync(dir, { recursive: true });
-  const file = path.join(dir, `${locale}-${theme}.png`);
+  const file = path.join(dir, `${locale}-${theme}.webp`);
   await page.addInitScript(({ locale: nextLocale, theme: nextTheme, connectionTint }) => {
     localStorage.setItem("lotustab.locale", nextLocale);
     localStorage.setItem("vueuse-color-scheme", nextTheme);
@@ -329,7 +331,24 @@ async function capture(page, scenario, call, locale, theme) {
   if (!fonts.inter || !fonts.zen) {
     throw new Error(`web font did not load (Inter ${fonts.inter}, Zen Kaku Gothic New ${fonts.zen})`);
   }
-  await page.screenshot({ path: file, animations: "disabled" });
+  const client = await page.context().newCDPSession(page);
+  try {
+    const shot = await client.send("Page.captureScreenshot", {
+      format: "webp",
+      quality: 90,
+      captureBeyondViewport: false,
+      clip: {
+        x: 0,
+        y: 0,
+        width: viewport.width,
+        height: viewport.height,
+        scale: captureScale,
+      },
+    });
+    fs.writeFileSync(file, Buffer.from(shot.data, "base64"));
+  } finally {
+    await client.detach();
+  }
   console.log(path.relative(repoRoot, file));
 }
 
@@ -383,8 +402,8 @@ async function main() {
         for (const locale of chosenLocales) {
           for (const theme of chosenThemes) {
             const context = await browser.newContext({
-              viewport: { width: 1440, height: 900 },
-              deviceScaleFactor: 2,
+              viewport,
+              deviceScaleFactor: 1,
               reducedMotion: "reduce",
             });
             const page = await context.newPage();

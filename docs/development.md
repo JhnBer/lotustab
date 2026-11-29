@@ -81,6 +81,6 @@ pnpm --dir frontend shots -- --list
 pnpm --dir frontend shots -- --scenario dialogs --locale en --theme light
 ```
 
-`--scenario`, `--locale`, and `--theme` take comma-separated names. An unknown name is an error. `--live` rereads `public.products` and the table list from the Compose Postgres before shooting; if that container is not running, the command stops. Pictures go to `showcase/screenshots/generated/<scenario>/<shot>/<locale>-<light|dark>.png`.
+`--scenario`, `--locale`, and `--theme` take comma-separated names. An unknown name is an error. `--live` rereads `public.products` and the table list from the Compose Postgres before shooting; if that container is not running, the command stops. Pictures go to `showcase/screenshots/generated/<scenario>/<shot>/<locale>-<light|dark>.webp`.
 
 An export entry can set `database` and `tables` (`schema.name`). With `tables`, the dialog shows those checkboxes instead of exporting the whole database. `connectionTint: true` turns on colored connection headers for that shot. The settings pages do not tint their own header.
