@@ -70,12 +70,22 @@ function restoreHandoff(raw: string | null | undefined): boolean {
 }
 
 onMounted(async () => {
+  const shot = import.meta.env.VITE_SHOTS === "1" && new URLSearchParams(location.search).has("shot");
   await updates.loadInfo();
   try {
     await connections.refresh();
   } catch (err) {
+    if (shot) {
+      document.documentElement.dataset.shotError = errorMessage(err);
+      return;
+    }
     toast.error(errorMessage(err), { copy: true });
     updates.bindMainWindow();
+  }
+  if (shot) {
+    const { runShot } = await import("@/shots/director");
+    await runShot();
+    return;
   }
   Events.On("open:export-data", () => {
     openExportData();

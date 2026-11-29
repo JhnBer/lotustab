@@ -12,6 +12,10 @@ import { router } from "./router";
 import { useSettingsStore } from "./stores/settings";
 import "./style.css";
 
+if (import.meta.env.VITE_SHOTS === "1" && new URLSearchParams(location.search).has("shot")) {
+  document.documentElement.dataset.shot = "1";
+}
+
 await syncTitleBarHeight();
 bindTitleBarHeight();
 

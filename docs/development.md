@@ -63,3 +63,24 @@ go run -C scripts .
 ```
 
 Override the connection with `PGHOST`, `PGPORT`, `PGUSER`, `PGPASSWORD`, `PGDATABASE`, and `PGSSLMODE`.
+
+## Screenshots
+
+Shots of the Vue UI, one file per scenario, locale, and theme. The catalog in [`frontend/src/shots/catalog.ts`](../frontend/src/shots/catalog.ts) says how to open a screen. A file in [`frontend/src/shots/scenarios/`](../frontend/src/shots/scenarios/) lists which screens to take. Language and theme are not stored there.
+
+From the repo root, every language in `LOCALE_OPTIONS`, both themes, and every scenario:
+
+```bash
+pnpm --dir frontend shots:locales
+```
+
+`--scenario` and `--theme` still narrow that run. `--all-locales` cannot be combined with `--locale`.
+
+```bash
+pnpm --dir frontend shots -- --list
+pnpm --dir frontend shots -- --scenario dialogs --locale en --theme light
+```
+
+`--scenario`, `--locale`, and `--theme` take comma-separated names. An unknown name is an error. `--live` rereads `public.products` and the table list from the Compose Postgres before shooting; if that container is not running, the command stops. Pictures go to `showcase/screenshots/generated/<scenario>/<shot>/<locale>-<light|dark>.png`.
+
+An export entry can set `database` and `tables` (`schema.name`). With `tables`, the dialog shows those checkboxes instead of exporting the whole database. `connectionTint: true` turns on colored connection headers for that shot. The settings pages do not tint their own header.

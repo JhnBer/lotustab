@@ -350,6 +350,8 @@ async function loadDatabases(id: string, keepDatabase = "") {
     }
     if (database.value) {
       await loadTables(id, database.value);
+    } else {
+      await settleExportShot();
     }
   } catch (err) {
     if (isCanceled(err) || profileId.value !== id) {
@@ -357,6 +359,7 @@ async function loadDatabases(id: string, keepDatabase = "") {
     }
     dbError.value = errorMessage(err);
     toast.error(errorMessage(err), { copy: true });
+    await settleExportShot(errorMessage(err));
   } finally {
     if (profileId.value === id) {
       loadingDbs.value = false;
@@ -388,8 +391,32 @@ async function loadTables(id: string, db: string) {
   } finally {
     if (profileId.value === id && database.value === db) {
       loadingTables.value = false;
+      await settleExportShot(tableError.value || undefined);
     }
   }
+}
+
+async function settleExportShot(error?: string) {
+  if (import.meta.env.VITE_SHOTS !== "1") {
+    return;
+  }
+  const { applyExportShot } = await import("@/shots/exportShot");
+  applyExportShot(error, {
+    tables: tables.value,
+    tableKey,
+    setExportFull: (value) => {
+      exportFull.value = value;
+    },
+    setSelected: (next) => {
+      selectedKeys.value = next;
+    },
+    setOutputDir: (dir) => {
+      outputDir.value = dir;
+    },
+    setFileName: (name) => {
+      fileName.value = name;
+    },
+  });
 }
 
 function toggleFiltered(on: boolean) {
