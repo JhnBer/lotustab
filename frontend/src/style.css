@@ -180,3 +180,12 @@
 .sortable-ghost {
   transition: none !important;
 }
+
+html[data-shot],
+html[data-shot] *,
+html[data-shot] *::before,
+html[data-shot] *::after {
+  animation: none !important;
+  transition: none !important;
+  caret-color: transparent !important;
+}

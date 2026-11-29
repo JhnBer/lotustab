@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, onMounted } from "vue";
+import { useConnectionsStore } from "@/stores/connections";
 import { useI18n } from "vue-i18n";
 import { GripVertical, Pencil, Pin, Plug, Plus, Trash2, Unplug } from "@lucide/vue";
 import { VueDraggable } from "vue-draggable-plus";
@@ -31,11 +32,19 @@ import { errorMessage } from "@/lib/errors";
 import { connBg } from "@/lib/colors";
 import { asRecord } from "@/lib/utils";
 import type { Profile } from "@/lib/wails";
-import { useConnectionsStore } from "@/stores/connections";
 
 const connections = useConnectionsStore();
 const { t } = useI18n();
 const { dialogOpen, editing, openCreate, openEdit } = useConnectionDialog();
+
+onMounted(() => {
+  if (import.meta.env.VITE_SHOTS !== "1") {
+    return;
+  }
+  void import("@/shots/connectionEdit").then((mod) => {
+    mod.registerConnectionOpener(openEdit);
+  });
+});
 const { openExportData } = useExportData();
 const { activateProfile, connect, disconnect, togglePin, clone, remove } = useProfileActions();
 

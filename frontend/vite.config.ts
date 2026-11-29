@@ -15,8 +15,11 @@ export default defineConfig({
   },
   plugins: [vue(), tailwindcss(), wails("./bindings")],
   resolve: {
-    alias: {
-      "@": path.resolve(root, "./src"),
-    },
+    alias: [
+      ...(process.env.VITE_SHOTS === "1"
+        ? [{ find: "@/lib/wails", replacement: path.resolve(root, "src/shots/wails.ts") }]
+        : []),
+      { find: "@", replacement: path.resolve(root, "./src") },
+    ],
   },
 });

@@ -1,0 +1,867 @@
+{
+  "databases": [
+    "lotustab",
+    "postgres",
+    "template1"
+  ],
+  "tables": {
+    "lotustab": [
+      {
+        "schema": "public",
+        "name": "order_items",
+        "type": "table"
+      },
+      {
+        "schema": "public",
+        "name": "orders",
+        "type": "table"
+      },
+      {
+        "schema": "public",
+        "name": "products",
+        "type": "table"
+      },
+      {
+        "schema": "public",
+        "name": "sessions",
+        "type": "table"
+      },
+      {
+        "schema": "public",
+        "name": "users",
+        "type": "table"
+      }
+    ]
+  },
+  "products": {
+    "columns": [
+      {
+        "name": "id",
+        "type": "int4"
+      },
+      {
+        "name": "sku",
+        "type": "text"
+      },
+      {
+        "name": "name",
+        "type": "text"
+      },
+      {
+        "name": "price",
+        "type": "numeric"
+      },
+      {
+        "name": "stock",
+        "type": "int4"
+      },
+      {
+        "name": "active",
+        "type": "bool"
+      }
+    ],
+    "rows": [
+      [
+        1,
+        "SKU-00001",
+        "Smart Gadget Zen",
+        82.32,
+        391,
+        true
+      ],
+      [
+        2,
+        "SKU-00002",
+        "Fuchsia Camera Quantum",
+        99.18,
+        338,
+        true
+      ],
+      [
+        3,
+        "SKU-00003",
+        "Navy Vacuum Nexus",
+        396,
+        41,
+        true
+      ],
+      [
+        4,
+        "SKU-00004",
+        "Olive Titanium Smart Home Device",
+        317.09,
+        251,
+        true
+      ],
+      [
+        5,
+        "SKU-00005",
+        "Lightbulb Turbo Fabric",
+        478.35,
+        398,
+        true
+      ],
+      [
+        6,
+        "SKU-00006",
+        "Television Pulse Titanium",
+        406.81,
+        372,
+        true
+      ],
+      [
+        7,
+        "SKU-00007",
+        "Router Core Bamboo",
+        238.72,
+        239,
+        true
+      ],
+      [
+        8,
+        "SKU-00008",
+        "Vertex Bold Game",
+        103.52,
+        347,
+        true
+      ],
+      [
+        9,
+        "SKU-00009",
+        "Suede Aqua Drone",
+        136.52,
+        231,
+        true
+      ],
+      [
+        10,
+        "SKU-00010",
+        "Pro Sharp Laptop",
+        228.91,
+        316,
+        true
+      ],
+      [
+        11,
+        "SKU-00011",
+        "Fitness Tracker Fusion Granite",
+        79.68,
+        388,
+        true
+      ],
+      [
+        12,
+        "SKU-00012",
+        "Pulse Sharp Fitness Tracker",
+        377.5,
+        23,
+        true
+      ],
+      [
+        13,
+        "SKU-00013",
+        "Blue Vacuum Flux",
+        116.79,
+        298,
+        true
+      ],
+      [
+        14,
+        "SKU-00014",
+        "White Thermostat Prime",
+        34.81,
+        276,
+        true
+      ],
+      [
+        15,
+        "SKU-00015",
+        "Computer Zen Multi-Functional",
+        402.41,
+        193,
+        true
+      ],
+      [
+        16,
+        "SKU-00016",
+        "Fresh Wireless Fan",
+        375.75,
+        144,
+        true
+      ],
+      [
+        17,
+        "SKU-00017",
+        "Pure Alloy Lightbulb",
+        172.18,
+        380,
+        true
+      ],
+      [
+        18,
+        "SKU-00018",
+        "Voice-Controlled Car Luxe",
+        387.77,
+        264,
+        true
+      ],
+      [
+        19,
+        "SKU-00019",
+        "Plastic Yellow Lamp",
+        447.51,
+        367,
+        true
+      ],
+      [
+        20,
+        "SKU-00020",
+        "Precision Stylish Console",
+        328.11,
+        218,
+        true
+      ],
+      [
+        21,
+        "SKU-00021",
+        "Cool Headphones Tech",
+        80.36,
+        129,
+        true
+      ],
+      [
+        22,
+        "SKU-00022",
+        "Yellow Plastic Microwave",
+        480.87,
+        212,
+        true
+      ],
+      [
+        23,
+        "SKU-00023",
+        "Fuchsia Speaker Matrix",
+        167.76,
+        8,
+        true
+      ],
+      [
+        24,
+        "SKU-00024",
+        "Robot Boost Plastic",
+        146.81,
+        77,
+        false
+      ],
+      [
+        25,
+        "SKU-00025",
+        "Bright Rubber Appliance",
+        139.29,
+        94,
+        true
+      ],
+      [
+        26,
+        "SKU-00026",
+        "Max Stream Printer",
+        201.81,
+        151,
+        true
+      ],
+      [
+        27,
+        "SKU-00027",
+        "Voice-Controlled Game Innovative",
+        19.84,
+        69,
+        false
+      ],
+      [
+        28,
+        "SKU-00028",
+        "Fitness Tracker Tech Bamboo",
+        271.06,
+        367,
+        true
+      ],
+      [
+        29,
+        "SKU-00029",
+        "Spark Bold Earbuds",
+        63.82,
+        234,
+        true
+      ],
+      [
+        30,
+        "SKU-00030",
+        "Oven Nova Silver",
+        134.88,
+        266,
+        true
+      ],
+      [
+        31,
+        "SKU-00031",
+        "Stream Water-Resistant Microwave",
+        233.72,
+        120,
+        true
+      ],
+      [
+        32,
+        "SKU-00032",
+        "Silver Chrome Laptop",
+        391.53,
+        111,
+        true
+      ],
+      [
+        33,
+        "SKU-00033",
+        "Fan Pure Advanced",
+        150.99,
+        169,
+        true
+      ],
+      [
+        34,
+        "SKU-00034",
+        "Porcelain Silver Mixer",
+        140.12,
+        2,
+        true
+      ],
+      [
+        35,
+        "SKU-00035",
+        "Biometric Laptop Bright",
+        470.89,
+        56,
+        true
+      ],
+      [
+        36,
+        "SKU-00036",
+        "Gps-Enabled Gadget Stream",
+        322.1,
+        5,
+        true
+      ],
+      [
+        37,
+        "SKU-00037",
+        "Sharp Watch Quantum",
+        62.06,
+        162,
+        true
+      ],
+      [
+        38,
+        "SKU-00038",
+        "Vr Headset Pro Alloy",
+        167.63,
+        318,
+        true
+      ],
+      [
+        39,
+        "SKU-00039",
+        "Vacuum Robust Wireless",
+        154.52,
+        133,
+        true
+      ],
+      [
+        40,
+        "SKU-00040",
+        "Water-Resistant Hair Dryer Versatile",
+        158.62,
+        274,
+        true
+      ],
+      [
+        41,
+        "SKU-00041",
+        "Brass Fuchsia Toaster",
+        213.77,
+        215,
+        true
+      ],
+      [
+        42,
+        "SKU-00042",
+        "Fitness Tracker Versatile Wireless",
+        395.01,
+        207,
+        true
+      ],
+      [
+        43,
+        "SKU-00043",
+        "Smart Speaker Zoom Chrome",
+        456.9,
+        368,
+        true
+      ],
+      [
+        44,
+        "SKU-00044",
+        "Bamboo Fuchsia Camera",
+        183.52,
+        251,
+        false
+      ],
+      [
+        45,
+        "SKU-00045",
+        "Yellow Brass Camera",
+        392.35,
+        243,
+        true
+      ],
+      [
+        46,
+        "SKU-00046",
+        "White Appliance Plus",
+        490.17,
+        262,
+        true
+      ],
+      [
+        47,
+        "SKU-00047",
+        "Bright Ultra-Lightweight Console",
+        153.75,
+        81,
+        true
+      ],
+      [
+        48,
+        "SKU-00048",
+        "Noise-Canceling Printer Bright",
+        169.56,
+        336,
+        true
+      ],
+      [
+        49,
+        "SKU-00049",
+        "Plus Bright Vr Headset",
+        387.22,
+        311,
+        true
+      ],
+      [
+        50,
+        "SKU-00050",
+        "Paper Olive Thermostat",
+        275.97,
+        260,
+        true
+      ],
+      [
+        51,
+        "SKU-00051",
+        "Plastic Fuchsia Fan",
+        221.95,
+        54,
+        true
+      ],
+      [
+        52,
+        "SKU-00052",
+        "Aqua Router Sync",
+        57.11,
+        395,
+        true
+      ],
+      [
+        53,
+        "SKU-00053",
+        "Smart Eco-Friendly Monitor",
+        465.37,
+        150,
+        true
+      ],
+      [
+        54,
+        "SKU-00054",
+        "Quick Tool Prime",
+        251.3,
+        44,
+        true
+      ],
+      [
+        55,
+        "SKU-00055",
+        "Stream Noise-Canceling Lightbulb",
+        395.52,
+        18,
+        true
+      ],
+      [
+        56,
+        "SKU-00056",
+        "Pulse Innovative Headphones",
+        207.39,
+        299,
+        true
+      ],
+      [
+        57,
+        "SKU-00057",
+        "Robust Voice-Controlled Router",
+        351.21,
+        236,
+        true
+      ],
+      [
+        58,
+        "SKU-00058",
+        "Gray Appliance Fusion",
+        157.95,
+        376,
+        true
+      ],
+      [
+        59,
+        "SKU-00059",
+        "Ultra-Lightweight Shaver Zen",
+        106.95,
+        116,
+        true
+      ],
+      [
+        60,
+        "SKU-00060",
+        "Prime Zen Watch",
+        396.14,
+        214,
+        true
+      ],
+      [
+        61,
+        "SKU-00061",
+        "X Swift Drone",
+        235.54,
+        133,
+        true
+      ],
+      [
+        62,
+        "SKU-00062",
+        "Olive Printer Vertex",
+        10.37,
+        184,
+        true
+      ],
+      [
+        63,
+        "SKU-00063",
+        "Clock Connect Marble",
+        149.3,
+        214,
+        false
+      ],
+      [
+        64,
+        "SKU-00064",
+        "Brass Fuchsia Vacuum",
+        482.16,
+        116,
+        false
+      ],
+      [
+        65,
+        "SKU-00065",
+        "Mixer Dash Glass",
+        87.13,
+        39,
+        true
+      ],
+      [
+        66,
+        "SKU-00066",
+        "Sharp Tablet Matrix",
+        113.57,
+        336,
+        true
+      ],
+      [
+        67,
+        "SKU-00067",
+        "Black Plastic Router",
+        41.26,
+        395,
+        true
+      ],
+      [
+        68,
+        "SKU-00068",
+        "Car Luxe Wireless",
+        6.58,
+        383,
+        true
+      ],
+      [
+        69,
+        "SKU-00069",
+        "Swift Granite Printer",
+        342.3,
+        43,
+        true
+      ],
+      [
+        70,
+        "SKU-00070",
+        "Purple Laptop Flux",
+        443.92,
+        343,
+        true
+      ],
+      [
+        71,
+        "SKU-00071",
+        "Plastic Lime Toaster",
+        70.44,
+        241,
+        true
+      ],
+      [
+        72,
+        "SKU-00072",
+        "Modular Fridge Blaze",
+        184.65,
+        279,
+        true
+      ],
+      [
+        73,
+        "SKU-00073",
+        "Innovative Portable Scale",
+        101.44,
+        179,
+        true
+      ],
+      [
+        74,
+        "SKU-00074",
+        "Tech Cool Appliance",
+        462.12,
+        151,
+        true
+      ],
+      [
+        75,
+        "SKU-00075",
+        "Mouse Swift High-Performance",
+        317.49,
+        338,
+        true
+      ],
+      [
+        76,
+        "SKU-00076",
+        "Pure Felt Fitness Tracker",
+        165.93,
+        226,
+        true
+      ],
+      [
+        77,
+        "SKU-00077",
+        "Headphones Precision Compact",
+        61.67,
+        365,
+        true
+      ],
+      [
+        78,
+        "SKU-00078",
+        "Tablet Plus Porcelain",
+        341.93,
+        33,
+        false
+      ],
+      [
+        79,
+        "SKU-00079",
+        "Sleek Bamboo Router",
+        349.18,
+        292,
+        true
+      ],
+      [
+        80,
+        "SKU-00080",
+        "Innovative Bamboo Fan",
+        349.33,
+        380,
+        true
+      ],
+      [
+        81,
+        "SKU-00081",
+        "Touchscreen Lightbulb Sharp",
+        90.44,
+        185,
+        true
+      ],
+      [
+        82,
+        "SKU-00082",
+        "Portable Toaster Smart",
+        424.15,
+        11,
+        true
+      ],
+      [
+        83,
+        "SKU-00083",
+        "Smartwatch Blaze Silicon",
+        326.65,
+        44,
+        true
+      ],
+      [
+        84,
+        "SKU-00084",
+        "Cool Stylish Headphones",
+        193.27,
+        394,
+        true
+      ],
+      [
+        85,
+        "SKU-00085",
+        "Swift Multi-Functional Toy",
+        451.15,
+        59,
+        false
+      ],
+      [
+        86,
+        "SKU-00086",
+        "Olive Quartz Computer",
+        206.03,
+        399,
+        true
+      ],
+      [
+        87,
+        "SKU-00087",
+        "Game Innovative Eco-Friendly",
+        434.28,
+        102,
+        true
+      ],
+      [
+        88,
+        "SKU-00088",
+        "Blue Gold Printer",
+        458.32,
+        251,
+        true
+      ],
+      [
+        89,
+        "SKU-00089",
+        "Quantum Sleek Smart Home Device",
+        153.04,
+        213,
+        true
+      ],
+      [
+        90,
+        "SKU-00090",
+        "Teal Television Spark",
+        260.97,
+        316,
+        true
+      ],
+      [
+        91,
+        "SKU-00091",
+        "Rubber Purple Toy",
+        498.26,
+        184,
+        true
+      ],
+      [
+        92,
+        "SKU-00092",
+        "Ultra-Lightweight Game Modular",
+        169.85,
+        312,
+        true
+      ],
+      [
+        93,
+        "SKU-00093",
+        "Silver Copper Thermometer",
+        70.16,
+        266,
+        true
+      ],
+      [
+        94,
+        "SKU-00094",
+        "Quick Porcelain Fridge",
+        346.57,
+        25,
+        true
+      ],
+      [
+        95,
+        "SKU-00095",
+        "Noise-Canceling Lamp Zen",
+        4.4,
+        245,
+        true
+      ],
+      [
+        96,
+        "SKU-00096",
+        "Navy Plexiglass Hair Dryer",
+        354.14,
+        305,
+        false
+      ],
+      [
+        97,
+        "SKU-00097",
+        "Car Stream Wireless",
+        436.32,
+        116,
+        true
+      ],
+      [
+        98,
+        "SKU-00098",
+        "Television Boost Bamboo",
+        464.27,
+        254,
+        true
+      ],
+      [
+        99,
+        "SKU-00099",
+        "Mixer Blaze Titanium",
+        320.31,
+        255,
+        true
+      ],
+      [
+        100,
+        "SKU-00100",
+        "Stream Suede Speaker",
+        46.86,
+        56,
+        true
+      ]
+    ],
+    "total": 120
+  }
+}
