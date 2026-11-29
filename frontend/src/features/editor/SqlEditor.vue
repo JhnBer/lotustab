@@ -78,7 +78,7 @@ function createEditor() {
         EditorView.theme({
           "&": { height: "100%", fontSize: "13px" },
           ".cm-scroller": { overflow: "auto" },
-          ".cm-content": { fontFamily: "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" },
+          ".cm-content": { fontFamily: "var(--font-mono)" },
         }),
         themeComp.of(themeExtensions()),
       ],

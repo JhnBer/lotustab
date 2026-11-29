@@ -1,0 +1,17 @@
+@import url('https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&family=M+PLUS+1+Code:wght@400;500;600;700&display=swap');
+
+/* @theme inline bakes the default stacks into .font-sans and .font-mono. */
+html[lang="ja"] {
+  --font-sans: "Inter", "Zen Kaku Gothic New", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Yu Gothic", "Meiryo", "Noto Sans CJK JP", "Noto Sans JP", "PingFang SC", "Noto Sans SC", "Microsoft YaHei", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Geist Mono", "M PLUS 1 Code", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+}
+
+html[lang="ja"] body,
+html[lang="ja"] .font-sans,
+html[lang="ja"] .cn-font-heading {
+  font-family: var(--font-sans);
+}
+
+html[lang="ja"] .font-mono {
+  font-family: var(--font-mono);
+}

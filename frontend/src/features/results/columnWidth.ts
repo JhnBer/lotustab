@@ -17,11 +17,18 @@ export const HEADER_SORT_CHROME = 16;
 
 const LARGE_TYPE_RE = /\b(jsonb?|text|clob|blob|bytea|binary)\b/i;
 
-const MONO_XS_FONT =
-  '12px "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace';
+const MONO_XS_STACK =
+  '"Geist Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace';
 
-const HEADER_FONT =
-  '500 14px Inter, ui-sans-serif, system-ui, sans-serif';
+const HEADER_STACK = "Inter, ui-sans-serif, system-ui, sans-serif";
+
+function fontStack(variable: "--font-mono" | "--font-sans", fallback: string): string {
+  if (typeof document === "undefined") {
+    return fallback;
+  }
+  const stack = getComputedStyle(document.documentElement).getPropertyValue(variable).trim();
+  return stack || fallback;
+}
 
 let measureCtx: CanvasRenderingContext2D | null = null;
 
@@ -47,12 +54,12 @@ function measureWithFont(text: string, font: string, fallbackPerChar: number): n
 
 /** Pixel width of text in the grid's `text-xs font-mono` face. */
 export function measureMonoXs(text: string): number {
-  return measureWithFont(text, MONO_XS_FONT, 7);
+  return measureWithFont(text, `12px ${fontStack("--font-mono", MONO_XS_STACK)}`, 7);
 }
 
 /** Pixel width of header names (`text-sm font-medium` sans). */
 export function measureHeaderName(text: string): number {
-  return measureWithFont(text, HEADER_FONT, 8);
+  return measureWithFont(text, `500 14px ${fontStack("--font-sans", HEADER_STACK)}`, 8);
 }
 
 export function isLargeColumnType(type: string | undefined | null): boolean {
