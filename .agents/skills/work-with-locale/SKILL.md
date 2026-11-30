@@ -22,6 +22,10 @@ A missing key resolves to the English string, not to the raw key (`fallbackLocal
 - Do not translate: product names (LotusTab, PostgreSQL, MySQL, ClickHouse, GitHub, GPL-3.0), SQL operators, cell values, table and column names, Go `fmt.Errorf` text, driver and SQL errors, the native File/Export menu. Format-example placeholders stay as written (`localhost`, `optional`, `~/.ssh/id_ed25519`). A required-field toast uses `field.Key`, so it reads `host is required`.
 - Inter has no CJK glyphs. The default `--font-sans` in `frontend/src/style.css` falls back to PingFang SC, Noto Sans SC, and Microsoft YaHei. Per-locale families live in `frontend/src/locale-fonts.css`, which `style.css` imports. Japanese (`html[lang="ja"]`) keeps Inter and Geist Mono first, so Latin text (including English cell values) stays on those faces. Zen Kaku Gothic New and M PLUS 1 Code follow for glyphs Inter and Geist Mono cannot draw, then Hiragino Sans, Yu Gothic, and Noto Sans CJK JP. `@theme inline` bakes the default stacks into `.font-sans` and `.font-mono`, so a locale block must set `font-family` on `body`, `.font-sans`, `.cn-font-heading`, and `.font-mono`, not only the variables. For a new script Inter cannot draw, add a system stack in `locale-fonts.css`.
 
+## Translator notes
+
+`frontend/src/locales/NOTES.md` explains strings whose English text is ambiguous. Read it before translating or reviewing a catalog. When a new or changed string can be misread without seeing the UI (a bare noun, a placeholder, a word like "refresh" or "drop"), add a row for its key. Update or remove the row when the key changes or goes away. Keep notes out of the JSON catalogs: JSON has no comments, and extra keys such as `@name` would be treated as messages.
+
 ## Add a language
 
 1. Copy `frontend/src/locales/en.json` to `frontend/src/locales/<id>.json` (`<id>` is a BCP 47 tag, like `ru` or `zh-CN`). Translate the values. Keep the key set identical to English. Strings that stay in English (product names, `TLS`, units) may match the source.
