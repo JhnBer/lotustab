@@ -3,6 +3,8 @@ package main
 import (
 	"embed"
 	"log"
+	"os"
+	"path/filepath"
 	"runtime"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
@@ -16,6 +18,7 @@ import (
 	"lotustab/internal/drivers/postgres"
 	"lotustab/internal/secrets"
 	"lotustab/internal/storage"
+	"lotustab/internal/tunnel"
 )
 
 //go:embed all:frontend/dist
@@ -54,7 +57,17 @@ func main() {
 	_ = secretStore.DeleteGitHubToken()
 	manager := connection.NewManager()
 
-	connections := app.NewConnectionsService(registry, store, secretStore, manager)
+	configDir, err := os.UserConfigDir()
+	if err != nil {
+		log.Fatal(err)
+	}
+	var systemKnownHosts []string
+	if home, err := os.UserHomeDir(); err == nil {
+		systemKnownHosts = append(systemKnownHosts, filepath.Join(home, ".ssh", "known_hosts"))
+	}
+	hostKeys := tunnel.NewHostKeys(filepath.Join(configDir, "lotustab", "known_hosts"), systemKnownHosts...)
+
+	connections := app.NewConnectionsService(registry, store, secretStore, manager, hostKeys)
 	queries := app.NewQueryServiceFromConnections(connections)
 	exports := app.NewExportService(connections)
 	drivers := app.NewDriversService(registry)
@@ -63,8 +76,9 @@ func main() {
 	about := app.NewAboutService(currentVersion, true)
 
 	appl := application.New(application.Options{
-		Name:        "LotusTab",
-		Description: "Desktop database client",
+		Name:         "LotusTab",
+		Description:  "Desktop database client",
+		MarshalError: app.MarshalError,
 		Services: []application.Service{
 			application.NewService(drivers),
 			application.NewService(connections),

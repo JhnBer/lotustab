@@ -132,3 +132,10 @@ export function TouchRecent(id: string): $CancellablePromise<void> {
 export function Track(profileID: string): $CancellablePromise<[context$0.Context, any]> {
     return $Call.ByID(651893124, profileID);
 }
+
+/**
+ * TrustHostKey accepts the SSH host key that a failed connection reported.
+ */
+export function TrustHostKey(address: string, via: string, fingerprint: string): $CancellablePromise<void> {
+    return $Call.ByID(1593472910, address, via, fingerprint);
+}

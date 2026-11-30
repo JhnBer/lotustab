@@ -121,6 +121,16 @@
     }
   },
   "ssh": {
+    "hostKey": {
+      "title": "SSH 主机密钥已变更",
+      "warning": "{address} 上的服务器提供的密钥与已保存的密钥不一致。服务器可能已重装，也可能有人正在拦截连接。继续之前，请向服务器管理员核对指纹。",
+      "saved": "已保存的指纹",
+      "received": "收到的指纹",
+      "connectAnyway": "仍然连接",
+      "unknownTitle": "未知的 SSH 主机",
+      "unknownWarning": "尚未保存 {address} 上服务器的密钥，因此无法自动验证其身份。信任之前，请与服务器管理员提供的指纹进行核对。",
+      "trust": "信任并连接"
+    },
     "tunnel": "SSH 隧道",
     "jumpHost": "跳板机",
     "hostname": "主机名",

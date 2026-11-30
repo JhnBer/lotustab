@@ -26,6 +26,7 @@ import { useConnectionTint } from "@/composables/useConnectionTint";
 import { useExportData } from "@/composables/useExportData";
 import { useTitleBarHeight } from "@/composables/useTitleBarHeight";
 import { useWorkspaceShortcuts } from "@/composables/useWorkspaceShortcuts";
+import HostKeyDialog from "@/features/connections/HostKeyDialog.vue";
 import ExportDataDialog from "@/features/export/ExportDataDialog.vue";
 import { errorMessage } from "@/lib/errors";
 import { WindowsService } from "@/lib/wails";
@@ -130,6 +131,7 @@ onMounted(async () => {
 
 <template>
   <div class="flex h-full min-h-0 flex-col">
+    <HostKeyDialog />
     <template v-if="minimalChrome">
       <RouterView v-slot="{ Component }">
         <component :is="Component" class="h-full min-h-0 flex-1" />

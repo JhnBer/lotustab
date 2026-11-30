@@ -50,6 +50,8 @@ type Config struct {
 	KeyPath    string
 	Passphrase string
 	Password   string
+	// HostKeys verifies the server key. Open fails without it.
+	HostKeys *HostKeys
 }
 
 // ConfigFromParams reads SSH settings from a profile params map.
@@ -111,14 +113,15 @@ func parseConfig(params map[string]string, hostKey, portKey, userKey, authKey, k
 // Client is an open SSH session that can dial through to a destination.
 type Client struct {
 	ssh    *ssh.Client
+	addr   string
 	extra  io.Closer
 	via    io.Closer
 	stop   chan struct{}
 	closed sync.Once
 }
 
-func newClient(sshClient *ssh.Client, extra, via io.Closer) *Client {
-	c := &Client{ssh: sshClient, extra: extra, via: via, stop: make(chan struct{})}
+func newClient(sshClient *ssh.Client, addr string, extra, via io.Closer) *Client {
+	c := &Client{ssh: sshClient, addr: addr, extra: extra, via: via, stop: make(chan struct{})}
 	go c.keepAlive()
 	return c
 }
@@ -129,8 +132,14 @@ func Open(ctx context.Context, cfg Config) (*Client, error) {
 	if err != nil {
 		return nil, err
 	}
-	sshCfg := clientConfig(cfg.User, auth)
 	addr := net.JoinHostPort(cfg.Host, cfg.Port)
+	sshCfg, err := clientConfig(cfg, addr, "", auth)
+	if err != nil {
+		if extra != nil {
+			_ = extra.Close()
+		}
+		return nil, err
+	}
 	dialer := net.Dialer{Timeout: sshCfg.Timeout, KeepAlive: dialKeepAlive}
 	netConn, err := dialer.DialContext(ctx, "tcp", addr)
 	if err != nil {
@@ -146,7 +155,7 @@ func Open(ctx context.Context, cfg Config) (*Client, error) {
 		}
 		return nil, err
 	}
-	return newClient(client, extra, nil), nil
+	return newClient(client, addr, extra, nil), nil
 }
 
 // OpenVia dials cfg through an already-open hop. It takes ownership of hop:
@@ -167,8 +176,15 @@ func OpenVia(ctx context.Context, hop *Client, cfg Config) (*Client, error) {
 		_ = hop.Close()
 		return nil, fmt.Errorf("ssh jump: missing hop")
 	}
-	sshCfg := clientConfig(cfg.User, auth)
 	addr := net.JoinHostPort(cfg.Host, cfg.Port)
+	sshCfg, err := clientConfig(cfg, addr, hop.addr, auth)
+	if err != nil {
+		if extra != nil {
+			_ = extra.Close()
+		}
+		_ = hop.Close()
+		return nil, err
+	}
 	if _, hasDeadline := ctx.Deadline(); !hasDeadline {
 		var cancel context.CancelFunc
 		ctx, cancel = context.WithTimeout(ctx, 15*time.Second)
@@ -190,7 +206,7 @@ func OpenVia(ctx context.Context, hop *Client, cfg Config) (*Client, error) {
 		_ = hop.Close()
 		return nil, err
 	}
-	return newClient(client, extra, hop), nil
+	return newClient(client, addr, extra, hop), nil
 }
 
 func handshake(ctx context.Context, netConn net.Conn, addr string, sshCfg *ssh.ClientConfig) (*ssh.Client, error) {
@@ -219,14 +235,21 @@ func handshake(ctx context.Context, netConn net.Conn, addr string, sshCfg *ssh.C
 	}
 }
 
-func clientConfig(user string, auth []ssh.AuthMethod) *ssh.ClientConfig {
-	return &ssh.ClientConfig{
-		User: user,
-		Auth: auth,
-		// TODO(hostkey): v1 skips SSH host-key verification. Add known_hosts / TOFU.
-		HostKeyCallback: ssh.InsecureIgnoreHostKey(),
-		Timeout:         15 * time.Second,
+func clientConfig(cfg Config, addr, via string, auth []ssh.AuthMethod) (*ssh.ClientConfig, error) {
+	if cfg.HostKeys == nil {
+		return nil, fmt.Errorf("ssh: host key verification is not configured")
 	}
+	algorithms, err := cfg.HostKeys.algorithms(addr, via)
+	if err != nil {
+		return nil, fmt.Errorf("ssh: %w", err)
+	}
+	return &ssh.ClientConfig{
+		User:              cfg.User,
+		Auth:              auth,
+		HostKeyCallback:   cfg.HostKeys.callback(via),
+		HostKeyAlgorithms: algorithms,
+		Timeout:           15 * time.Second,
+	}, nil
 }
 
 // Dial opens a connection to addr through the SSH server.
