@@ -37,21 +37,21 @@ function onOpenChange(open: boolean) {
       <dl class="grid gap-2 text-sm">
         <div v-if="prompt.issue.via">
           <dt class="text-muted-foreground">{{ t('ssh.jumpHost') }}</dt>
-          <dd class="font-mono break-all select-text">{{ prompt.issue.via }}</dd>
+          <dd class="font-mono text-xs break-all select-text">{{ prompt.issue.via }}</dd>
         </div>
         <div v-if="changed">
           <dt class="text-muted-foreground">{{ t('ssh.hostKey.saved') }}</dt>
           <dd
             v-for="fingerprint in prompt.issue.knownFingerprints"
             :key="fingerprint"
-            class="font-mono break-all select-text"
+            class="font-mono text-xs break-all select-text"
           >
             {{ fingerprint }}
           </dd>
         </div>
         <div>
           <dt class="text-muted-foreground">{{ t('ssh.hostKey.received') }} ({{ prompt.issue.keyType }})</dt>
-          <dd class="font-mono break-all select-text">{{ prompt.issue.fingerprint }}</dd>
+          <dd class="font-mono text-xs break-all select-text">{{ prompt.issue.fingerprint }}</dd>
         </div>
       </dl>
       <DialogFooter>
