@@ -21,3 +21,6 @@ skills-lock.json
 !.agents/skills/
 .agents/skills/*
 !.agents/skills/work-with-locale/
+# Claude Code reads skills through this link. Other .claude files stay local.
+.claude/*
+!.claude/skills

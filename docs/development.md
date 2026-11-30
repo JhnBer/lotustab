@@ -17,6 +17,20 @@ wails3 task darwin:package:universal    # Intel + Apple Silicon .app
 
 On Windows and Linux, `wails3 task package` builds that platform's installer instead of a `.app`.
 
+## Agent skills
+
+Skills live in `.agents/skills/`. `.claude/skills` is a relative symlink to it, so Claude Code reads the same files.
+
+macOS and Linux need no setup. On Windows, turn on Developer Mode (or use an administrator terminal), then run once in PowerShell:
+
+```powershell
+git config core.symlinks true
+Remove-Item .claude/skills
+git checkout -- .claude/skills
+```
+
+Without this, Git for Windows may check the link out as a plain text file.
+
 ## Example database
 
 A local PostgreSQL for trying the client lives in [`.docker/compose.yaml`](../.docker/docker-compose.yaml). It is not part of the app. The password below is only for this container.
