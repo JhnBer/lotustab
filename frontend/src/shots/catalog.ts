@@ -9,7 +9,8 @@ export type MenuId =
 export type OpenAction =
   | { table: string }
   | { dialog: "export-data" }
-  | { dialog: "connection-edit" };
+  | { dialog: "connection-edit" }
+  | { dialog: "ssh-host-key" };
 
 export type Shot = {
   id: string;
@@ -29,6 +30,7 @@ export const catalog: Shot[] = [
   { id: "table", open: { table: "public.products" } },
   { id: "export", open: { dialog: "export-data" } },
   { id: "connection", open: { dialog: "connection-edit" } },
+  { id: "host-key", open: { dialog: "ssh-host-key" } },
 ];
 
 export function shotById(id: string): Shot | undefined {

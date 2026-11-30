@@ -1,9 +1,12 @@
+import { CancellablePromise } from "@wailsio/runtime";
 import { nextTick } from "vue";
 import { useExportData } from "@/composables/useExportData";
 import { useConnectionsStore } from "@/stores/connections";
 import { useExplorerStore } from "@/stores/explorer";
 import { isTableTab, useQueryStore } from "@/stores/query";
 import { useSettingsStore } from "@/stores/settings";
+import { guardHostKey, type HostKeyIssue } from "@/lib/hostKey";
+import type { Profile } from "@/lib/wails";
 import { router } from "@/router";
 import {
   connectionOpenerReady,
@@ -31,8 +34,8 @@ async function waitUntil(ready: () => boolean, message: string) {
   }
 }
 
-async function waitForDialog() {
-  await waitUntil(() => document.querySelector('[role="dialog"]') != null, "dialog did not open");
+async function waitForDialog(count = 1) {
+  await waitUntil(() => document.querySelectorAll('[role="dialog"]').length >= count, "dialog did not open");
 }
 
 function qualifiedTable(value: string): { schema: string; name: string } {
@@ -107,7 +110,7 @@ async function openExportShot(database: string, tables: string[] | undefined) {
   await waitForDialog();
 }
 
-async function openConnectionShot() {
+async function openConnectionShot(overrides: Profile["params"] = {}) {
   const connections = useConnectionsStore();
   const profile = connections.profileById(PROFILE_ID);
   if (!profile) {
@@ -115,8 +118,36 @@ async function openConnectionShot() {
   }
   await router.replace("/connections");
   await waitUntil(connectionOpenerReady, "connection dialog is not mounted");
-  openConnectionEdit(profile);
+  openConnectionEdit({ ...profile, params: { ...profile.params, ...overrides } });
   await waitForDialog();
+}
+
+/** Made-up server and fingerprints: these pictures are published. */
+const CHANGED_HOST_KEY: HostKeyIssue = {
+  code: "ssh_host_key_mismatch",
+  address: "bastion.example.com:22",
+  via: "",
+  keyType: "ssh-ed25519",
+  fingerprint: "SHA256:Qm9xV3rT7kLpN2sYd8HfJc4ZaWuE1oGiB6vXnR5tMyA",
+  knownFingerprints: ["SHA256:h4Kd9PzLw2RbT6mYqN8sVfC3jXeA7uGoI1nZ5cBvDxE"],
+};
+
+/** The warning over the connection form, as after pressing Test. */
+async function openHostKeyShot() {
+  await openConnectionShot({
+    sshEnabled: "true",
+    sshHost: "bastion.example.com",
+    sshPort: "22",
+    sshUser: "deploy",
+    sshAuth: "password",
+  });
+  const failing = () =>
+    new CancellablePromise<void>((_, reject) => {
+      reject(Object.assign(new Error("SSH host key mismatch"), { cause: CHANGED_HOST_KEY }));
+    });
+  // Stays pending while the dialog waits for an answer.
+  void guardHostKey(failing, { retry: false })().catch(() => {});
+  await waitForDialog(2);
 }
 
 async function openShot() {
@@ -150,6 +181,10 @@ async function openShot() {
   }
   if (shot.open?.dialog === "connection-edit") {
     await openConnectionShot();
+    return;
+  }
+  if (shot.open?.dialog === "ssh-host-key") {
+    await openHostKeyShot();
   }
 }
 
