@@ -44,6 +44,7 @@ type ConnectionsService struct {
 	secrets  *secrets.Store
 	manager  *connection.Manager
 	ops      *connection.OpRegistry
+	hostKeys *tunnel.HostKeys
 	flight   singleflight.Group
 }
 
@@ -53,6 +54,7 @@ func NewConnectionsService(
 	store *storage.Store,
 	secretsStore *secrets.Store,
 	manager *connection.Manager,
+	hostKeys *tunnel.HostKeys,
 ) *ConnectionsService {
 	return &ConnectionsService{
 		registry: registry,
@@ -60,6 +62,7 @@ func NewConnectionsService(
 		secrets:  secretsStore,
 		manager:  manager,
 		ops:      connection.NewOpRegistry(),
+		hostKeys: hostKeys,
 	}
 }
 
@@ -222,6 +225,11 @@ func (s *ConnectionsService) FetchDatabases(ctx context.Context, input SaveProfi
 	}
 	defer conn.Close()
 	return conn.Databases(ctx)
+}
+
+// TrustHostKey accepts the SSH host key that a failed connection reported.
+func (s *ConnectionsService) TrustHostKey(address, via, fingerprint string) error {
+	return s.hostKeys.Trust(address, via, fingerprint)
 }
 
 // Connect opens (or replaces) a live session for a saved profile.
@@ -408,6 +416,8 @@ func (s *ConnectionsService) open(ctx context.Context, d driver.Driver, profile 
 	if err != nil {
 		return nil, err
 	}
+	sshCfg.HostKeys = s.hostKeys
+	jumpCfg.HostKeys = s.hostKeys
 	var client *tunnel.Client
 	if jumpOn {
 		jump, err := tunnel.Open(ctx, jumpCfg)

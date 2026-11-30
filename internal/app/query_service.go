@@ -13,6 +13,7 @@ import (
 	"lotustab/internal/core/driver"
 	"lotustab/internal/secrets"
 	"lotustab/internal/storage"
+	"lotustab/internal/tunnel"
 )
 
 const queryProgressEvent = "query:progress"
@@ -38,9 +39,10 @@ func NewQueryService(
 	store *storage.Store,
 	secretsStore *secrets.Store,
 	manager *connection.Manager,
+	hostKeys *tunnel.HostKeys,
 ) *QueryService {
 	return &QueryService{
-		connections: NewConnectionsService(registry, store, secretsStore, manager),
+		connections: NewConnectionsService(registry, store, secretsStore, manager, hostKeys),
 	}
 }
 

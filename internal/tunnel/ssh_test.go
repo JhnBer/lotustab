@@ -245,6 +245,7 @@ func TestOpenCancelsDuringHandshake(t *testing.T) {
 		User:     "ubuntu",
 		Auth:     AuthPassword,
 		Password: "secret",
+		HostKeys: NewHostKeys(filepath.Join(t.TempDir(), "known_hosts")),
 	})
 	if err == nil || !errors.Is(err, context.DeadlineExceeded) {
 		t.Fatalf("expected deadline error, got %v", err)

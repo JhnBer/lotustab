@@ -121,6 +121,16 @@
     }
   },
   "ssh": {
+    "hostKey": {
+      "title": "SSH host key has changed",
+      "warning": "The server at {address} presented a key that does not match the saved one. The server may have been reinstalled, or someone may be intercepting the connection. Check the fingerprint with the server administrator before continuing.",
+      "saved": "Saved fingerprint",
+      "received": "Received fingerprint",
+      "connectAnyway": "Connect anyway",
+      "unknownTitle": "Unknown SSH host",
+      "unknownWarning": "No key is saved for the server at {address}, so its identity cannot be checked automatically. Compare the fingerprint with the one from the server administrator before trusting it.",
+      "trust": "Trust and connect"
+    },
     "tunnel": "SSH tunnel",
     "jumpHost": "Jump host",
     "hostname": "Hostname",

@@ -16,7 +16,7 @@ func testConnectionsService(t *testing.T) *ConnectionsService {
 	if err := reg.Register(postgres.New()); err != nil {
 		t.Fatal(err)
 	}
-	return NewConnectionsService(reg, nil, nil, nil)
+	return NewConnectionsService(reg, nil, nil, nil, nil)
 }
 
 func TestPrepareStripsSecrets(t *testing.T) {

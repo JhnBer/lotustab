@@ -136,7 +136,7 @@ func stubService(t *testing.T, d *stubDriver) *ConnectionsService {
 	if err := store.Upsert(profile); err != nil {
 		t.Fatal(err)
 	}
-	return NewConnectionsService(reg, store, nil, connection.NewManager())
+	return NewConnectionsService(reg, store, nil, connection.NewManager(), nil)
 }
 
 func TestEnsureOpenReconnectsStaleSession(t *testing.T) {
