@@ -233,6 +233,8 @@
     "reorder": "排序",
     "cancelConnecting": "取消连接",
     "openWindow": "在新窗口中打开",
+    "search": "搜索连接…",
+    "noMatchingConnections": "没有匹配的连接。",
     "namePlaceholder": "生产环境",
     "selectDriver": "选择驱动",
     "succeeded": "连接成功",
