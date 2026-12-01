@@ -1,12 +1,13 @@
 <script setup lang="ts">
-import { computed, onMounted } from "vue";
+import { computed, onMounted, ref } from "vue";
 import { useConnectionsStore } from "@/stores/connections";
 import { useI18n } from "vue-i18n";
-import { GripVertical, Pencil, Pin, Plug, Plus, Trash2, Unplug } from "@lucide/vue";
+import { GripVertical, Pencil, Pin, Plug, Plus, Search, Trash2, Unplug } from "@lucide/vue";
 import { VueDraggable } from "vue-draggable-plus";
 import { toast } from "@/lib/toast";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import {
   ContextMenu,
   ContextMenuContent,
@@ -25,6 +26,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import ConnectionDialog from "@/features/connections/ConnectionDialog.vue";
+import { filterProfiles } from "@/features/connections/filter";
 import { useConnectionDialog } from "@/composables/useConnectionDialog";
 import { useExportData } from "@/composables/useExportData";
 import { useProfileActions } from "@/composables/useProfileActions";
@@ -48,8 +50,12 @@ onMounted(() => {
 const { openExportData } = useExportData();
 const { activateProfile, connect, disconnect, togglePin, clone, remove } = useProfileActions();
 
+const query = ref("");
+const filtering = computed(() => query.value.trim() !== "");
+
+// Reordering writes the whole list back, so it is off while the list is filtered.
 const sortableProfiles = computed({
-  get: () => connections.profiles,
+  get: () => filterProfiles(connections.profiles, query.value),
   set: (next: Profile[]) => {
     connections.profiles = next;
   },
@@ -91,6 +97,17 @@ async function onReorder() {
       </Button>
     </div>
 
+    <div v-if="connections.profiles.length > 0" class="relative max-w-64">
+      <Search class="text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2" />
+      <Input
+        v-model="query"
+        class="pl-8"
+        :placeholder="t('connections.search')"
+        :aria-label="t('connections.search')"
+        @keydown.esc="query = ''"
+      />
+    </div>
+
     <div class="min-h-0 flex-1 overflow-auto border">
       <Table>
         <TableHeader>
@@ -115,11 +132,17 @@ async function onReorder() {
             </div>
           </TableEmpty>
         </TableBody>
+        <TableBody v-else-if="sortableProfiles.length === 0">
+          <TableEmpty :colspan="8">
+            <span class="text-muted-foreground">{{ t('connections.noMatchingConnections') }}</span>
+          </TableEmpty>
+        </TableBody>
         <VueDraggable
           v-else
           v-model="sortableProfiles"
           tag="tbody"
           :animation="150"
+          :disabled="filtering"
           handle=".drag-handle"
           :force-fallback="true"
           class="[&_tr:last-child]:border-0"
@@ -132,6 +155,7 @@ async function onReorder() {
                   <button
                     type="button"
                     class="drag-handle text-muted-foreground hover:text-foreground flex cursor-grab items-center justify-center active:cursor-grabbing"
+                    :class="filtering && 'pointer-events-none opacity-30'"
                     :title="t('connections.reorder')"
                     @click.stop
                   >

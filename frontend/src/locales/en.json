@@ -233,6 +233,8 @@
     "reorder": "Reorder",
     "cancelConnecting": "Cancel connecting",
     "openWindow": "Open in new window",
+    "search": "Search connections…",
+    "noMatchingConnections": "No matching connections.",
     "namePlaceholder": "Production",
     "selectDriver": "Select a driver",
     "succeeded": "Connection succeeded",

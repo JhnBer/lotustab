@@ -233,6 +233,8 @@
     "reorder": "並べ替え",
     "cancelConnecting": "接続をキャンセル",
     "openWindow": "新しいウィンドウで開く",
+    "search": "接続を検索…",
+    "noMatchingConnections": "一致する接続はありません。",
     "namePlaceholder": "本番",
     "selectDriver": "ドライバーを選択",
     "succeeded": "接続に成功しました",
