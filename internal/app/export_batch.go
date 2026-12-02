@@ -118,7 +118,7 @@ func (s *ExportService) CountTables(ctx context.Context, req CountTablesRequest)
 	dialect := strings.ToLower(strings.TrimSpace(profile.DriverID))
 	database := strings.TrimSpace(req.Database)
 
-	return withTrackedConn(s.connections, ctx, req.ProfileID, retryReads, func(ctx context.Context, conn driver.Conn) ([]TableRowCount, error) {
+	return readConn(s.connections, ctx, req.ProfileID, func(ctx context.Context, conn driver.Conn) ([]TableRowCount, error) {
 		out := make([]TableRowCount, 0, len(tables))
 		for _, t := range tables {
 			if err := ctx.Err(); err != nil {

@@ -254,7 +254,7 @@ func (s *ExportService) CountRows(ctx context.Context, profileID, database, sche
 	database = strings.TrimSpace(database)
 	schema = strings.TrimSpace(schema)
 	query := export.CountQuery(dialect, database, schema, table, whereSQL)
-	result, err := withTrackedConn(s.connections, ctx, profileID, retryReads, func(ctx context.Context, conn driver.Conn) (*driver.QueryResult, error) {
+	result, err := readConn(s.connections, ctx, profileID, func(ctx context.Context, conn driver.Conn) (*driver.QueryResult, error) {
 		return conn.Query(ctx, query, database, 1, 0)
 	})
 	if err != nil {
