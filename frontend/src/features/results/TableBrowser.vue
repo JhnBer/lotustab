@@ -216,7 +216,7 @@ async function applyStructure() {
           table: tab.name,
         }"
         :empty-hint="connected ? t('results.loadingTable') : t('results.connectToView')"
-        @sort="queries.cycleSort(tab.id, $event)"
+        @sort="(column, dir) => queries.setSort(tab.id, column, dir)"
         @edit="onEdit"
         @edit-insert="(insertId, column, value) => queries.setInsertCell(tab.id, insertId, column, value)"
         @delete-row="queries.setRowDeleted(tab.id, $event)"
