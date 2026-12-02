@@ -43,13 +43,12 @@ func Query(ctx context.Context, db ExecQuerier, query string, maxRows int) (*dri
 		return execResult(ctx, db, q, start)
 	}
 
+	// No Exec fallback on error: the statement may already have had side
+	// effects (CALL, SELECT fn(), data-modifying WITH), and re-running it
+	// would apply them twice.
 	rows, err := db.QueryContext(ctx, q)
 	if err != nil {
-		result, execErr := execResult(ctx, db, q, start)
-		if execErr != nil {
-			return nil, err
-		}
-		return result, nil
+		return nil, err
 	}
 	defer rows.Close()
 
@@ -79,7 +78,7 @@ func execResult(ctx context.Context, db ExecQuerier, q string, start time.Time) 
 func scanRows(rows *sql.Rows, maxRows int) (*driver.QueryResult, error) {
 	colNames, err := rows.Columns()
 	if err != nil {
-		return &driver.QueryResult{Columns: []driver.Column{}, Rows: [][]any{}}, nil
+		return nil, fmt.Errorf("read columns: %w", err)
 	}
 	colTypes, _ := rows.ColumnTypes()
 

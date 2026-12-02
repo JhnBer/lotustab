@@ -3,7 +3,10 @@ package sqlutil
 import (
 	"context"
 	"database/sql"
+	sqldriver "database/sql/driver"
+	"errors"
 	"fmt"
+	"io"
 	"testing"
 )
 
@@ -88,24 +91,66 @@ func TestQueryCommentThenInsert(t *testing.T) {
 	}
 }
 
-func TestQuerySelectUsesQuery(t *testing.T) {
-	db := &fakeDB{queryErr: fmt.Errorf("driver query"), execErr: fmt.Errorf("driver exec")}
-	_, err := Query(context.Background(), db, "SELECT 1", 100)
-	if err == nil {
-		t.Fatal("expected error")
-	}
-	if db.queries != 1 {
-		t.Fatalf("SELECT should Query first, queries=%d", db.queries)
+// A failed row-returning statement must not be re-run through Exec: it may
+// already have had side effects. Exec would succeed here, so a fallback would
+// turn the error into a fake success.
+func TestQueryRowVerbErrorDoesNotFallBackToExec(t *testing.T) {
+	for _, q := range []string{
+		"SELECT 1",
+		"WITH t AS (SELECT 1) SELECT * FROM t",
+		"CALL proc()",
+		"SELECT fn_with_side_effects()",
+		"-- note\nSELECT 1",
+	} {
+		t.Run(q, func(t *testing.T) {
+			queryErr := errors.New("driver query")
+			db := &fakeDB{queryErr: queryErr}
+			got, err := Query(context.Background(), db, q, 100)
+			if !errors.Is(err, queryErr) {
+				t.Fatalf("err=%v, want query error", err)
+			}
+			if got != nil {
+				t.Fatalf("result=%+v, want nil", got)
+			}
+			if db.queries != 1 || db.execs != 0 {
+				t.Fatalf("queries=%d execs=%d", db.queries, db.execs)
+			}
+		})
 	}
 }
 
-func TestQueryWithUsesQuery(t *testing.T) {
-	db := &fakeDB{queryErr: fmt.Errorf("driver query"), execErr: fmt.Errorf("driver exec")}
-	_, err := Query(context.Background(), db, "WITH t AS (SELECT 1) SELECT * FROM t", 100)
-	if err == nil {
-		t.Fatal("expected error")
+func TestScanRowsColumnsError(t *testing.T) {
+	db := sql.OpenDB(stubConnector{})
+	defer db.Close()
+	rows, err := db.QueryContext(context.Background(), "SELECT 1")
+	if err != nil {
+		t.Fatal(err)
 	}
-	if db.queries != 1 {
-		t.Fatalf("WITH should Query, queries=%d", db.queries)
+	// Columns() fails on closed rows.
+	_ = rows.Close()
+	got, err := scanRows(rows, 100)
+	if err == nil {
+		t.Fatalf("expected error, got result %+v", got)
 	}
 }
+
+// stubConnector is a minimal database/sql driver that yields a real *sql.Rows.
+type stubConnector struct{}
+
+func (stubConnector) Connect(context.Context) (sqldriver.Conn, error) { return stubConn{}, nil }
+func (stubConnector) Driver() sqldriver.Driver                        { return nil }
+
+type stubConn struct{}
+
+func (stubConn) Prepare(string) (sqldriver.Stmt, error) { return nil, errors.New("not supported") }
+func (stubConn) Close() error                           { return nil }
+func (stubConn) Begin() (sqldriver.Tx, error)           { return nil, errors.New("not supported") }
+func (stubConn) QueryContext(context.Context, string, []sqldriver.NamedValue) (sqldriver.Rows, error) {
+	return &stubRows{}, nil
+}
+
+type stubRows struct{}
+
+func (*stubRows) Columns() []string                 { return []string{"a"} }
+func (*stubRows) Close() error                      { return nil }
+func (*stubRows) Next(dest []sqldriver.Value) error { return io.EOF }
