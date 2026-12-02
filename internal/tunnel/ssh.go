@@ -2,6 +2,7 @@ package tunnel
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"net"
@@ -40,6 +41,9 @@ const (
 	keepAliveInterval = 30 * time.Second
 	dialKeepAlive     = 30 * time.Second
 )
+
+// ErrClientClosed is returned by Dial on a closed or nil Client.
+var ErrClientClosed = errors.New("ssh: client is closed")
 
 // Config is the SSH hop used to reach a database host.
 type Config struct {
@@ -255,7 +259,7 @@ func clientConfig(cfg Config, addr, via string, auth []ssh.AuthMethod) (*ssh.Cli
 // Dial opens a connection to addr through the SSH server.
 func (c *Client) Dial(ctx context.Context, network, addr string) (net.Conn, error) {
 	if c == nil || c.ssh == nil {
-		return nil, fmt.Errorf("ssh: client is closed")
+		return nil, ErrClientClosed
 	}
 	conn, err := c.ssh.DialContext(ctx, network, addr)
 	if err != nil {

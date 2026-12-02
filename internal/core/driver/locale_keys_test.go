@@ -8,9 +8,7 @@ import (
 	"testing"
 
 	"lotustab/internal/core/driver"
-	"lotustab/internal/drivers/clickhouse"
-	"lotustab/internal/drivers/mysql"
-	"lotustab/internal/drivers/postgres"
+	"lotustab/internal/drivers"
 )
 
 func TestLocaleCatalogsMatchDriverKeys(t *testing.T) {
@@ -43,7 +41,7 @@ func TestLocaleCatalogsMatchDriverKeys(t *testing.T) {
 	}
 
 	reg := driver.NewRegistry()
-	for _, d := range []driver.Driver{postgres.New(), mysql.New(), clickhouse.New()} {
+	for _, d := range drivers.All() {
 		if err := reg.Register(d); err != nil {
 			t.Fatal(err)
 		}
