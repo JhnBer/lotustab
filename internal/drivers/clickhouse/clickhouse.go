@@ -107,7 +107,7 @@ func (c *conn) Ping(ctx context.Context) error {
 func (c *conn) withSession(ctx context.Context, fn func(*sql.Conn) error) error {
 	session, err := c.db.Conn(ctx)
 	if err != nil {
-		return err
+		return driver.NotSent(err)
 	}
 	defer session.Close()
 	return fn(session)

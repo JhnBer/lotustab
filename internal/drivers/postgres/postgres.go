@@ -164,7 +164,7 @@ func (c *conn) WithSession(ctx context.Context, database string, fn func(driver.
 	defer cleanup()
 	acquired, err := pool.Acquire(ctx)
 	if err != nil {
-		return err
+		return driver.NotSent(err)
 	}
 	defer acquired.Release()
 	return fn(&pgSession{conn: acquired})
@@ -436,7 +436,9 @@ func (c *conn) poolFor(ctx context.Context, database string) (*pgxpool.Pool, fun
 	params["database"] = database
 	pool, err := openPool(ctx, driver.ConnConfig{Params: params, Password: c.cfg.Password, Dial: c.cfg.Dial})
 	if err != nil {
-		return nil, nil, err
+		// Opening a pool (dial, handshake, ping) runs before the caller's
+		// statement is sent.
+		return nil, nil, driver.NotSent(err)
 	}
 	return pool, pool.Close, nil
 }

@@ -13,9 +13,7 @@ import (
 	"lotustab/internal/app"
 	"lotustab/internal/core/connection"
 	"lotustab/internal/core/driver"
-	"lotustab/internal/drivers/clickhouse"
-	"lotustab/internal/drivers/mysql"
-	"lotustab/internal/drivers/postgres"
+	"lotustab/internal/drivers"
 	"lotustab/internal/secrets"
 	"lotustab/internal/storage"
 	"lotustab/internal/tunnel"
@@ -35,14 +33,10 @@ func main() {
 	}
 
 	registry := driver.NewRegistry()
-	if err := registry.Register(postgres.New()); err != nil {
-		log.Fatal(err)
-	}
-	if err := registry.Register(mysql.New()); err != nil {
-		log.Fatal(err)
-	}
-	if err := registry.Register(clickhouse.New()); err != nil {
-		log.Fatal(err)
+	for _, d := range drivers.All() {
+		if err := registry.Register(d); err != nil {
+			log.Fatal(err)
+		}
 	}
 
 	store, err := storage.New()

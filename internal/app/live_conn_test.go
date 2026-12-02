@@ -47,6 +47,10 @@ type stubConn struct {
 	id           int
 	ping         error
 	query        error
+	listErr      error
+	editErr      error
+	lists        int
+	edits        int
 	closed       bool
 	queries      int
 	failAfter    int
@@ -100,6 +104,10 @@ func (s *stubSession) InTransaction(context.Context) (bool, error) { return fals
 func (s *stubSession) Rollback(context.Context) error              { return nil }
 func (c *stubConn) Databases(context.Context) ([]string, error)    { return nil, nil }
 func (c *stubConn) ListTables(context.Context, string) ([]driver.TableInfo, error) {
+	c.lists++
+	if c.listErr != nil {
+		return nil, c.listErr
+	}
 	return []driver.TableInfo{}, nil
 }
 func (c *stubConn) SearchTables(context.Context, string, string, int) ([]driver.TableInfo, error) {
@@ -108,7 +116,10 @@ func (c *stubConn) SearchTables(context.Context, string, string, int) ([]driver.
 func (c *stubConn) BrowseTable(context.Context, driver.TableBrowseRequest) (*driver.TableBrowseResult, error) {
 	return &driver.TableBrowseResult{}, nil
 }
-func (c *stubConn) ApplyEdits(context.Context, driver.ApplyEditsRequest) error { return nil }
+func (c *stubConn) ApplyEdits(context.Context, driver.ApplyEditsRequest) error {
+	c.edits++
+	return c.editErr
+}
 func (c *stubConn) DescribeTable(context.Context, driver.TableRef) (*driver.TableStructure, error) {
 	return &driver.TableStructure{Columns: []driver.ColumnInfo{}}, nil
 }
@@ -125,7 +136,7 @@ func (c *stubConn) Close() error {
 	return nil
 }
 
-func stubService(t *testing.T, d *stubDriver) *ConnectionsService {
+func stubService(t *testing.T, d driver.Driver) *ConnectionsService {
 	t.Helper()
 	reg := driver.NewRegistry()
 	if err := reg.Register(d); err != nil {
@@ -182,7 +193,8 @@ func TestEnsureOpenKeepsHealthySession(t *testing.T) {
 func TestExecuteDoesNotRetryAfterCancel(t *testing.T) {
 	d := &stubDriver{}
 	s := stubService(t, d)
-	stale := &stubConn{query: fmt.Errorf("read: unexpected EOF")}
+	// NotSent would be retried if the context were still alive.
+	stale := &stubConn{query: errNotSent}
 	s.manager.Put("p1", stale)
 
 	ctx, cancel := context.WithCancel(context.Background())
@@ -195,25 +207,6 @@ func TestExecuteDoesNotRetryAfterCancel(t *testing.T) {
 	}
 	if d.openCount() != 0 {
 		t.Fatalf("opens = %d, want 0", d.openCount())
-	}
-}
-
-func TestExecuteRetriesStaleQuery(t *testing.T) {
-	d := &stubDriver{}
-	s := stubService(t, d)
-	stale := &stubConn{query: fmt.Errorf("read: unexpected EOF")}
-	s.manager.Put("p1", stale)
-
-	qs := NewQueryServiceFromConnections(s)
-	_, err := qs.Execute(context.Background(), "p1", "SELECT 1", "", 10, 0, 0, "")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !stale.closed {
-		t.Fatal("stale connection was not closed after retry")
-	}
-	if d.openCount() != 1 {
-		t.Fatalf("opens = %d, want 1", d.openCount())
 	}
 }
 
