@@ -42,6 +42,16 @@ tasks:
     cmds:
       - wails3 dev -config ./build/config.yml -port {{.VITE_PORT}}
 
+  test:
+    summary: Runs Go unit tests (no database needed)
+    cmds:
+      - go test ./internal/...
+
+  test:integration:
+    summary: Runs Go integration tests against the Compose PostgreSQL (override with PGHOST, PGPORT, ...)
+    cmds:
+      - go test -tags integration -count=1 -run Integration -v ./internal/...
+
   setup:docker:
     summary: Builds Docker image for cross-compilation (~800MB download)
     cmds:
