@@ -78,6 +78,41 @@ go run -C scripts .
 
 Override the connection with `PGHOST`, `PGPORT`, `PGUSER`, `PGPASSWORD`, `PGDATABASE`, and `PGSSLMODE`.
 
+## Tests
+
+Unit tests need no database:
+
+```bash
+go test ./internal/...          # or: wails3 task test
+```
+
+### Integration tests
+
+Files with the `integration` build tag run against a real database and are skipped by a plain `go test`. Test names start with `TestIntegration`.
+
+[`internal/app/integration_postgres_test.go`](../internal/app/integration_postgres_test.go) checks what happens when the connection drops: it runs queries through `QueryService` the way the query tab does and kills the app's session with `pg_terminate_backend`. It checks that:
+
+- an SQL error is not treated as a lost connection;
+- a write or script interrupted on the server is not run again (row counts stay right) and reports `connection lost; the statement may have been executed on the server`;
+- an open transaction is rolled back;
+- table reads work again after all sessions are killed;
+- a query timeout and a cancel give their own messages.
+
+Start the Compose PostgreSQL and run:
+
+```bash
+docker compose -f .docker/docker-compose.yaml up -d
+go test -tags integration -count=1 -run Integration -v ./internal/...   # or: wails3 task test:integration
+```
+
+It connects with `PGHOST`, `PGPORT`, `PGUSER`, `PGPASSWORD`, and `PGDATABASE`, with the same defaults as the Compose file (`127.0.0.1:5432`, `postgres` / `postgres`, `lotustab`). If your container listens on another port:
+
+```bash
+PGPORT=5433 wails3 task test:integration
+```
+
+The user needs `CREATEDB`. The test creates its own database `lotustab_it`, kills only sessions in that database, and drops it at the end, so other data on the server is not touched. The password goes to an in-memory keychain, not the system one. A run takes about 6 seconds.
+
 ## Screenshots
 
 Shots of the Vue UI, one file per scenario, locale, and theme. The catalog in [`frontend/src/shots/catalog.ts`](../frontend/src/shots/catalog.ts) says how to open a screen. A file in [`frontend/src/shots/scenarios/`](../frontend/src/shots/scenarios/) lists which screens to take. Language and theme are not stored there.
