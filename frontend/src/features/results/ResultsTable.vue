@@ -114,7 +114,7 @@ const props = withDefaults(
 );
 
 const emit = defineEmits<{
-  sort: [column: string];
+  sort: [column: string, dir: "asc" | "desc" | ""];
   edit: [rowIndex: number, column: string, value: unknown];
   editInsert: [insertId: string, column: string, value: unknown];
   deleteRow: [rowIndex: number];
@@ -123,6 +123,7 @@ const emit = defineEmits<{
 
 type ContextTarget =
   | { type: "row"; row: number }
+  | { type: "column"; col: number }
   | { type: "cell"; row: number; col: number };
 
 const columns = computed(() => props.result?.columns ?? []);
@@ -742,10 +743,48 @@ function rowInSelection(row: number) {
   return virtualColumns.value.some((col) => selection.isCellSelected(row, col.index));
 }
 
-function onHeaderClick(name: string) {
-  if (props.sortable) {
-    emit("sort", name);
+type SortDir = "asc" | "desc" | "";
+
+function currentSortDir(name: string): SortDir {
+  if (!props.sortable || props.sortColumn !== name) {
+    return "";
   }
+  return props.sortDir === "asc" || props.sortDir === "desc" ? props.sortDir : "";
+}
+
+function setSort(name: string, dir: SortDir) {
+  if (props.sortable && name) {
+    emit("sort", name, dir);
+  }
+}
+
+function cycleSort(name: string) {
+  const next: Record<SortDir, SortDir> = { "": "asc", asc: "desc", desc: "" };
+  setSort(name, next[currentSortDir(name)]);
+}
+
+function selectColumn(col: number) {
+  const last = allRows.value.length - 1;
+  if (last < 0) {
+    return;
+  }
+  selection.selectCell(0, col);
+  selection.extendCellTo(last, col);
+}
+
+function isColumnSelected(col: number) {
+  const last = allRows.value.length - 1;
+  return last >= 0 && selection.isCellSelected(0, col) && selection.isCellSelected(last, col);
+}
+
+function onHeaderClick(event: MouseEvent, col: number) {
+  if (event.button !== 0) {
+    return;
+  }
+  if (editing.value) {
+    commitEdit();
+  }
+  selectColumn(col);
 }
 
 function rowIndexAtClientY(y: number) {
@@ -1024,6 +1063,15 @@ function selectedCellsByRow() {
 }
 
 function onContextMenu(event: MouseEvent) {
+  const headEl = (event.target as HTMLElement | null)?.closest("[data-col-header]");
+  if (headEl instanceof HTMLElement) {
+    const col = Number(headEl.dataset.col);
+    contextTarget.value = { type: "column", col };
+    if (!isColumnSelected(col) || selection.selectedKeys.value.size !== allRows.value.length) {
+      selectColumn(col);
+    }
+    return;
+  }
   const rowEl = (event.target as HTMLElement | null)?.closest("[data-row-num]");
   if (rowEl instanceof HTMLElement) {
     const row = Number(rowEl.dataset.row);
@@ -1355,29 +1403,32 @@ const cellMenuItems = computed((): CellMenuItem[] => {
                     v-for="col in virtualColumns"
                     :key="col.index"
                     role="columnheader"
-                    class="relative box-border flex-none overflow-hidden px-2 py-2"
-                    :class="sortable ? 'cursor-pointer select-none hover:bg-muted/60' : ''"
+                    data-col-header
+                    :data-col="col.index"
+                    class="relative box-border flex-none cursor-pointer overflow-hidden px-2 py-2 select-none"
+                    :class="isColumnSelected(col.index) ? 'bg-primary/10' : 'hover:bg-muted/60'"
                     :style="{ width: `${col.size}px` }"
-                    @click="onHeaderClick(columns[col.index]?.name ?? '')"
+                    @click="onHeaderClick($event, col.index)"
                   >
-                    <div class="flex items-center gap-1 pr-2">
-                      <span class="truncate font-medium">{{ columns[col.index]?.name }}</span>
-                      <ArrowUp
-                        v-if="sortable && sortColumn === columns[col.index]?.name && sortDir === 'asc'"
-                        class="size-3 shrink-0"
-                      />
-                      <ArrowDown
-                        v-else-if="sortable && sortColumn === columns[col.index]?.name && sortDir === 'desc'"
-                        class="size-3 shrink-0"
-                      />
-                      <ArrowUpDown
-                        v-else-if="sortable"
-                        class="text-muted-foreground size-3 shrink-0 opacity-40"
-                      />
+                    <div class="min-w-0" :class="sortable ? 'pr-7' : 'pr-2'">
+                      <div class="truncate font-medium">{{ columns[col.index]?.name }}</div>
+                      <div class="text-muted-foreground/60 truncate text-[10px] leading-none font-normal">
+                        {{ columns[col.index]?.type }}
+                      </div>
                     </div>
-                    <div class="text-muted-foreground/60 truncate pr-2 text-[10px] leading-none font-normal">
-                      {{ columns[col.index]?.type }}
-                    </div>
+                    <button
+                      v-if="sortable"
+                      type="button"
+                      class="hover:bg-muted absolute top-1/2 right-2 z-10 flex size-5 -translate-y-1/2 items-center justify-center rounded"
+                      :class="currentSortDir(columns[col.index]?.name ?? '') ? 'text-foreground' : 'text-muted-foreground opacity-40 hover:opacity-100'"
+                      :aria-label="t('results.sortColumn')"
+                      @pointerdown.stop
+                      @click.stop="cycleSort(columns[col.index]?.name ?? '')"
+                    >
+                      <ArrowUp v-if="currentSortDir(columns[col.index]?.name ?? '') === 'asc'" class="size-3" />
+                      <ArrowDown v-else-if="currentSortDir(columns[col.index]?.name ?? '') === 'desc'" class="size-3" />
+                      <ArrowUpDown v-else class="size-3" />
+                    </button>
                     <span
                       class="hover:bg-border absolute inset-y-0 right-0 z-10 w-1.5 cursor-col-resize"
                       @pointerdown="onStartResize($event, columns[col.index]?.name ?? '')"
@@ -1498,7 +1549,34 @@ const cellMenuItems = computed((): CellMenuItem[] => {
             </ContextMenuTrigger>
           </div>
           <ContextMenuContent>
-            <template v-if="contextTarget?.type === 'row'">
+            <template v-if="contextTarget?.type === 'column'">
+              <template v-if="sortable">
+                <ContextMenuItem @select="setSort(columns[contextTarget.col]?.name ?? '', 'asc')">
+                  {{ t('results.sortAsc') }}
+                </ContextMenuItem>
+                <ContextMenuItem @select="setSort(columns[contextTarget.col]?.name ?? '', 'desc')">
+                  {{ t('results.sortDesc') }}
+                </ContextMenuItem>
+                <ContextMenuItem
+                  :disabled="!currentSortDir(columns[contextTarget.col]?.name ?? '')"
+                  @select="setSort(columns[contextTarget.col]?.name ?? '', '')"
+                >
+                  {{ t('results.sortOff') }}
+                </ContextMenuItem>
+                <ContextMenuSeparator />
+              </template>
+              <ContextMenuItem @select="copySelection(false)">
+                {{ t('common.copy') }}
+              </ContextMenuItem>
+              <ContextMenuItem @select="copySelection(true)">
+                {{ t('results.copyJson') }}
+              </ContextMenuItem>
+              <ContextMenuSeparator />
+              <ContextMenuItem :disabled="!selectionEditable()" @select="setNullSelection">
+                {{ t('results.setNull') }}
+              </ContextMenuItem>
+            </template>
+            <template v-else-if="contextTarget?.type === 'row'">
               <ContextMenuItem @select="copySelection(false)">
                 {{ t('results.copyRows', { count: countNoun(selectedRowCount, 'common.rowOne', 'common.rowMany') }) }}
               </ContextMenuItem>

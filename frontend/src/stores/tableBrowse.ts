@@ -131,20 +131,13 @@ export function createTableBrowse(ctx: QueryStoreCtx, exec: QueryExecApi) {
     void exec.execute(id);
   }
 
-  function cycleSort(id: string, column: string) {
+  function setSort(id: string, column: string, dir: "asc" | "desc" | "") {
     const tab = ctx.tableTab(id);
     if (!tab) {
       return;
     }
-    if (tab.orderBy !== column) {
-      tab.orderBy = column;
-      tab.orderDir = "asc";
-    } else if (tab.orderDir === "asc") {
-      tab.orderDir = "desc";
-    } else {
-      tab.orderBy = "";
-      tab.orderDir = "";
-    }
+    tab.orderBy = dir ? column : "";
+    tab.orderDir = dir;
     tab.page = 1;
     void loadTable(id);
   }
@@ -400,7 +393,7 @@ export function createTableBrowse(ctx: QueryStoreCtx, exec: QueryExecApi) {
     dropTableData,
     setPage,
     setPageSize,
-    cycleSort,
+    setSort,
     setFilters,
     addFilter,
     setFiltersEnabled,
