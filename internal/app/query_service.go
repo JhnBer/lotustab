@@ -73,13 +73,13 @@ func (s *QueryService) Execute(ctx context.Context, profileID, sqlText, database
 	queryCtx := ctx
 	if timeoutSeconds > 0 {
 		var cancel context.CancelFunc
-		queryCtx, cancel = context.WithTimeout(ctx, time.Duration(timeoutSeconds)*time.Second)
+		queryCtx, cancel = context.WithTimeoutCause(ctx, time.Duration(timeoutSeconds)*time.Second, &queryTimeoutError{seconds: timeoutSeconds})
 		defer cancel()
 	}
 
 	// User SQL may have side effects (even a SELECT can call a function), so it
 	// is retried only if it never reached the server.
-	batch, err := withLiveConn(s, queryCtx, profileID, retryUnsent, func(liveCtx context.Context, conn driver.Conn) (*driver.QueryBatch, error) {
+	batch, err := writeConn(s.connections, queryCtx, profileID, func(liveCtx context.Context, conn driver.Conn) (*driver.QueryBatch, error) {
 		if len(statements) == 1 {
 			result, err := conn.Query(liveCtx, sqlText, database, limit, offset)
 			if err != nil {
@@ -91,32 +91,46 @@ func (s *QueryService) Execute(ctx context.Context, profileID, sqlText, database
 				Result: result,
 			}}}, nil
 		}
-		classify := func(err error) driver.ConnFailure { return s.connections.classifyErr(profileID, err) }
-		return runScriptBatch(liveCtx, ctx, conn, classify, statements, database, timeoutSeconds, runID)
+		script := scriptRun{
+			statements: statements,
+			database:   database,
+			runID:      runID,
+			classify:   func(err error) driver.ConnFailure { return s.connections.classifyErr(profileID, err) },
+		}
+		return script.run(liveCtx, conn)
 	})
 	if err != nil {
 		if batch != nil && len(batch.Results) > 0 {
 			return batch, nil
 		}
-		if queryCtx.Err() == context.DeadlineExceeded && ctx.Err() == nil {
-			return nil, fmt.Errorf("query timed out after %d seconds", timeoutSeconds)
+		if timeout := queryTimeout(queryCtx); timeout != nil {
+			return nil, timeout
 		}
 		return nil, err
 	}
 	return batch, nil
 }
 
-// runScriptBatch runs statements on one session. RunScript stops at the first
+// scriptRun is one multi-statement Execute call. Its fields are fixed for the
+// call; run may be invoked twice when runWithReconnect retries.
+type scriptRun struct {
+	statements []string
+	database   string
+	runID      string
+	classify   func(error) driver.ConnFailure
+}
+
+// run executes the statements on one session. RunScript stops at the first
 // error, so if the first statement failed without reaching the server nothing
 // has run yet: that failure is not reported and the error is left retryable,
-// so withTrackedConn can reconnect and run the whole script again. Once any
+// so runWithReconnect can reconnect and run the whole script again. Once any
 // statement has been attempted, the error is wrapped in noRetryError.
-func runScriptBatch(queryCtx, parent context.Context, conn driver.Conn, classify func(error) driver.ConnFailure, statements []string, database string, timeoutSeconds int, runID string) (*driver.QueryBatch, error) {
-	batch := &driver.QueryBatch{Results: make([]driver.StatementResult, 0, len(statements))}
-	err := conn.WithSession(queryCtx, database, func(sess driver.ScriptSession) error {
-		return driver.RunScript(queryCtx, sess, statements, driver.MaxBrowseLimit, func(i int, result *driver.QueryResult, qerr error) error {
+func (r scriptRun) run(queryCtx context.Context, conn driver.Conn) (*driver.QueryBatch, error) {
+	batch := &driver.QueryBatch{Results: make([]driver.StatementResult, 0, len(r.statements))}
+	err := conn.WithSession(queryCtx, r.database, func(sess driver.ScriptSession) error {
+		return driver.RunScript(queryCtx, sess, r.statements, driver.MaxBrowseLimit, func(i int, result *driver.QueryResult, qerr error) error {
 			if qerr != nil && queryCtx.Err() == nil {
-				switch classify(qerr) {
+				switch r.classify(qerr) {
 				case driver.ConnNotSent:
 					if len(batch.Results) == 0 {
 						return nil
@@ -127,15 +141,15 @@ func runScriptBatch(queryCtx, parent context.Context, conn driver.Conn, classify
 			}
 			item := driver.StatementResult{
 				Index:  i,
-				SQL:    statements[i],
+				SQL:    r.statements[i],
 				Result: result,
-				Error:  statementErrText(qerr, queryCtx, parent, timeoutSeconds),
+				Error:  statementErrText(queryCtx, qerr),
 			}
 			batch.Results = append(batch.Results, item)
 			emitQueryProgress(QueryProgress{
-				RunID:  runID,
+				RunID:  r.runID,
 				Index:  item.Index,
-				Total:  len(statements),
+				Total:  len(r.statements),
 				SQL:    item.SQL,
 				Result: item.Result,
 				Error:  item.Error,
@@ -149,17 +163,35 @@ func runScriptBatch(queryCtx, parent context.Context, conn driver.Conn, classify
 	return batch, err
 }
 
-func statementErrText(err error, queryCtx, parent context.Context, timeoutSeconds int) string {
+// queryTimeoutError is the cancel cause of Execute's timeout context, so that
+// a timeout can be told apart from a user cancellation by the context alone.
+type queryTimeoutError struct{ seconds int }
+
+func (e *queryTimeoutError) Error() string {
+	return fmt.Sprintf("query timed out after %d seconds", e.seconds)
+}
+
+// queryTimeout returns the timeout that cancelled ctx (or one of its parents),
+// or nil if ctx was not cancelled by Execute's timeout.
+func queryTimeout(ctx context.Context) *queryTimeoutError {
+	var timeout *queryTimeoutError
+	if errors.As(context.Cause(ctx), &timeout) {
+		return timeout
+	}
+	return nil
+}
+
+// statementErrText is the per-statement error shown in script results.
+// context.Cause tells which fired first: Execute's timeout or a cancellation
+// (user cancel, Disconnect).
+func statementErrText(ctx context.Context, err error) string {
 	if err == nil {
 		return ""
 	}
-	if queryCtx.Err() == context.DeadlineExceeded && parent.Err() == nil {
-		if timeoutSeconds > 0 {
-			return fmt.Sprintf("query timed out after %d seconds", timeoutSeconds)
-		}
-		return "query timed out"
+	if timeout := queryTimeout(ctx); timeout != nil {
+		return timeout.Error()
 	}
-	if errors.Is(err, context.Canceled) || parent.Err() == context.Canceled {
+	if errors.Is(err, context.Canceled) || errors.Is(context.Cause(ctx), context.Canceled) {
 		return "query was cancelled"
 	}
 	return err.Error()
@@ -182,7 +214,7 @@ func (s *QueryService) ListTables(ctx context.Context, profileID, database strin
 	ctx, cancel := context.WithTimeout(ctx, 60*time.Second)
 	defer cancel()
 
-	tables, err := withLiveConn(s, ctx, profileID, retryReads, func(ctx context.Context, conn driver.Conn) ([]driver.TableInfo, error) {
+	tables, err := readConn(s.connections, ctx, profileID, func(ctx context.Context, conn driver.Conn) ([]driver.TableInfo, error) {
 		return conn.ListTables(ctx, strings.TrimSpace(database))
 	})
 	if err != nil {
@@ -208,7 +240,7 @@ func (s *QueryService) SearchTables(ctx context.Context, profileID, database, qu
 	ctx, cancel := context.WithTimeout(ctx, 60*time.Second)
 	defer cancel()
 
-	tables, err := withLiveConn(s, ctx, profileID, retryReads, func(ctx context.Context, conn driver.Conn) ([]driver.TableInfo, error) {
+	tables, err := readConn(s.connections, ctx, profileID, func(ctx context.Context, conn driver.Conn) ([]driver.TableInfo, error) {
 		return conn.SearchTables(ctx, strings.TrimSpace(database), query, limit)
 	})
 	if err != nil {
@@ -232,7 +264,7 @@ func (s *QueryService) BrowseTable(ctx context.Context, profileID string, req dr
 	ctx, cancel := context.WithTimeout(ctx, 60*time.Second)
 	defer cancel()
 
-	return withLiveConn(s, ctx, profileID, retryReads, func(ctx context.Context, conn driver.Conn) (*driver.TableBrowseResult, error) {
+	return readConn(s.connections, ctx, profileID, func(ctx context.Context, conn driver.Conn) (*driver.TableBrowseResult, error) {
 		return conn.BrowseTable(ctx, req)
 	})
 }
@@ -252,10 +284,9 @@ func (s *QueryService) ApplyEdits(ctx context.Context, profileID string, req dri
 	ctx, cancel := context.WithTimeout(ctx, 60*time.Second)
 	defer cancel()
 
-	_, err := withLiveConn(s, ctx, profileID, retryUnsent, func(ctx context.Context, conn driver.Conn) (struct{}, error) {
-		return struct{}{}, conn.ApplyEdits(ctx, req)
+	return writeConnErr(s.connections, ctx, profileID, func(ctx context.Context, conn driver.Conn) error {
+		return conn.ApplyEdits(ctx, req)
 	})
-	return err
 }
 
 // DescribeTable returns column metadata for a table.
@@ -270,7 +301,7 @@ func (s *QueryService) DescribeTable(ctx context.Context, profileID string, ref 
 	ctx, cancel := context.WithTimeout(ctx, 60*time.Second)
 	defer cancel()
 
-	return withLiveConn(s, ctx, profileID, retryReads, func(ctx context.Context, conn driver.Conn) (*driver.TableStructure, error) {
+	return readConn(s.connections, ctx, profileID, func(ctx context.Context, conn driver.Conn) (*driver.TableStructure, error) {
 		return conn.DescribeTable(ctx, ref)
 	})
 }
@@ -287,10 +318,9 @@ func (s *QueryService) DropTable(ctx context.Context, profileID string, ref driv
 	ctx, cancel := context.WithTimeout(ctx, 60*time.Second)
 	defer cancel()
 
-	_, err := withLiveConn(s, ctx, profileID, retryUnsent, func(ctx context.Context, conn driver.Conn) (struct{}, error) {
-		return struct{}{}, conn.DropTable(ctx, ref)
+	return writeConnErr(s.connections, ctx, profileID, func(ctx context.Context, conn driver.Conn) error {
+		return conn.DropTable(ctx, ref)
 	})
-	return err
 }
 
 // AlterTable plans a structure draft against the live catalog and applies it.
@@ -308,14 +338,14 @@ func (s *QueryService) AlterTable(ctx context.Context, profileID string, req dri
 	ctx, cancel := context.WithTimeout(ctx, 60*time.Second)
 	defer cancel()
 
-	_, err := withLiveConn(s, ctx, profileID, retryUnsent, func(ctx context.Context, conn driver.Conn) (struct{}, error) {
+	return writeConnErr(s.connections, ctx, profileID, func(ctx context.Context, conn driver.Conn) error {
 		structure, err := conn.DescribeTable(ctx, driver.TableRef{
 			Database: req.Database,
 			Schema:   req.Schema,
 			Name:     req.Name,
 		})
 		if err != nil {
-			return struct{}{}, err
+			return err
 		}
 		columns := []driver.ColumnInfo(nil)
 		canReorder := false
@@ -325,19 +355,14 @@ func (s *QueryService) AlterTable(ctx context.Context, profileID string, req dri
 		}
 		ops, err := driver.PlanAlter(columns, req.Draft, canReorder)
 		if err != nil {
-			return struct{}{}, err
+			return err
 		}
 		if len(ops) == 0 {
-			return struct{}{}, nil
+			return nil
 		}
 		planned := req
 		planned.Draft = nil
 		planned.Ops = ops
-		return struct{}{}, conn.AlterTable(ctx, planned)
+		return conn.AlterTable(ctx, planned)
 	})
-	return err
-}
-
-func withLiveConn[T any](s *QueryService, ctx context.Context, profileID string, policy retryPolicy, fn func(context.Context, driver.Conn) (T, error)) (T, error) {
-	return withTrackedConn(s.connections, ctx, profileID, policy, fn)
 }
