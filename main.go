@@ -69,18 +69,20 @@ func main() {
 	windows := app.NewWindowsService()
 	about := app.NewAboutService(currentVersion, true)
 
+	// Wails applies the app-level MarshalError only to its own calls, not to services.
+	serviceOptions := application.ServiceOptions{MarshalError: app.MarshalError}
+
 	appl := application.New(application.Options{
-		Name:         "LotusTab",
-		Description:  "Desktop database client",
-		MarshalError: app.MarshalError,
+		Name:        "LotusTab",
+		Description: "Desktop database client",
 		Services: []application.Service{
-			application.NewService(drivers),
-			application.NewService(connections),
-			application.NewService(queries),
-			application.NewService(exports),
-			application.NewService(widths),
-			application.NewService(windows),
-			application.NewService(about),
+			application.NewServiceWithOptions(drivers, serviceOptions),
+			application.NewServiceWithOptions(connections, serviceOptions),
+			application.NewServiceWithOptions(queries, serviceOptions),
+			application.NewServiceWithOptions(exports, serviceOptions),
+			application.NewServiceWithOptions(widths, serviceOptions),
+			application.NewServiceWithOptions(windows, serviceOptions),
+			application.NewServiceWithOptions(about, serviceOptions),
 		},
 		Assets: application.AssetOptions{
 			Handler: application.AssetFileServerFS(assets),
