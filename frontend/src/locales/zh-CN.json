@@ -260,6 +260,7 @@
     "noTablesShort": "没有表。",
     "loadingTables": "正在加载表…",
     "openTable": "打开表",
+    "openInNewTab": "在新标签页中打开",
     "openStructure": "打开表结构",
     "dropTable": "删除表",
     "dropTableHelp": "这将永久删除该表。",

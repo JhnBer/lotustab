@@ -259,17 +259,37 @@ async function refreshExplorer() {
   }
 }
 
-function openTable(database: string, table: TableInfo, view: "data" | "structure" = "data") {
+function tableTarget(database: string, table: TableInfo) {
   if (!selected.value) {
-    return;
+    return null;
   }
-  queries.openTable({
+  return {
     profileId: selected.value.id,
     database: tableDatabase(table, database),
     schema: table.schema,
     name: table.name,
-    view,
-  });
+  };
+}
+
+function openTable(
+  database: string,
+  table: TableInfo,
+  options: { view?: "data" | "structure"; newTab?: boolean } = {},
+) {
+  const target = tableTarget(database, table);
+  if (!target) {
+    return;
+  }
+  queries.openTable({ ...target, ...options });
+  router.push("/query");
+}
+
+function cycleTable(database: string, table: TableInfo) {
+  const target = tableTarget(database, table);
+  if (!target) {
+    return;
+  }
+  queries.cycleTable(target);
   router.push("/query");
 }
 
@@ -459,7 +479,7 @@ async function onTableDropped() {
                   as="button"
                   class="h-full w-full"
                   :class="item.row.indent > 0 ? 'pl-6' : undefined"
-                  @click="openTable(item.row.database, item.row.table)"
+                  @click="cycleTable(item.row.database, item.row.table)"
                 >
                   <Eye v-if="item.row.table.type === 'view'" class="size-3.5" />
                   <Table2 v-else class="size-3.5" />
@@ -470,7 +490,10 @@ async function onTableDropped() {
                 <ContextMenuItem @select="openTable(item.row.database, item.row.table)">
                   {{ t('connections.openTable') }}
                 </ContextMenuItem>
-                <ContextMenuItem @select="openTable(item.row.database, item.row.table, 'structure')">
+                <ContextMenuItem @select="openTable(item.row.database, item.row.table, { newTab: true })">
+                  {{ t('connections.openInNewTab') }}
+                </ContextMenuItem>
+                <ContextMenuItem @select="openTable(item.row.database, item.row.table, { view: 'structure' })">
                   {{ t('connections.openStructure') }}
                 </ContextMenuItem>
                 <ContextMenuSeparator />

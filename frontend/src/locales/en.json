@@ -260,6 +260,7 @@
     "noTablesShort": "No tables.",
     "loadingTables": "Loading tables…",
     "openTable": "Open table",
+    "openInNewTab": "Open in new tab",
     "openStructure": "Open structure",
     "dropTable": "Drop table",
     "dropTableHelp": "This permanently deletes the table.",

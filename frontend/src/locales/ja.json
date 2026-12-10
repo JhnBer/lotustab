@@ -260,6 +260,7 @@
     "noTablesShort": "テーブルはありません。",
     "loadingTables": "テーブルを読み込んでいます…",
     "openTable": "テーブルを開く",
+    "openInNewTab": "新しいタブで開く",
     "openStructure": "構造を開く",
     "dropTable": "テーブルを削除",
     "dropTableHelp": "このテーブルを完全に削除します。",

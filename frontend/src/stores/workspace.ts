@@ -30,6 +30,8 @@ import { useSettingsStore } from "@/stores/settings";
 const WORKSPACE_KEY = "lotustab.workspace";
 const MOUNTED_TAB_LIMIT = 5;
 
+type TableTarget = Pick<TableTab, "profileId" | "database" | "schema" | "name">;
+
 function storedPageSize(): number {
   return useSettingsStore().defaultPageSize;
 }
@@ -236,41 +238,71 @@ export const useWorkspaceStore = defineStore("query", () => {
     return browse.loadTable(id);
   }
 
-  function openTable(opts: {
-    profileId: string;
-    database: string;
-    schema: string;
-    name: string;
-    view?: TableView;
-  }) {
-    const view = opts.view === "structure" ? "structure" : "data";
-    const existing = tabs.value.find(
+  function tabsForTable(ref: TableTarget): TableTab[] {
+    return tabs.value.filter(
       (t): t is TableTab =>
         t.kind === "table" &&
-        t.profileId === opts.profileId &&
-        t.database === opts.database &&
-        t.schema === opts.schema &&
-        t.name === opts.name &&
-        t.view === view,
+        t.profileId === ref.profileId &&
+        t.database === ref.database &&
+        t.schema === ref.schema &&
+        t.name === ref.name,
     );
-    if (existing) {
-      selectTab(existing.id);
-      if (existing.view === "structure") {
-        if (existing.structure || existing.structureDraft) {
-          return existing;
-        }
-        existing.running = true;
-        afterPaint(() => void structure.loadStructure(existing.id));
-      } else if (!existing.result && !existing.manuallyCancelled) {
-        existing.running = true;
-        afterPaint(() => void browse.loadTable(existing.id));
+  }
+
+  function mostRecent(group: TableTab[]): TableTab | undefined {
+    for (const id of recentTabIds.value) {
+      const tab = group.find((t) => t.id === id);
+      if (tab) {
+        return tab;
       }
-      return existing;
+    }
+    return group[0];
+  }
+
+  function showTableTab(tab: TableTab) {
+    selectTab(tab.id);
+    if (tab.view === "structure") {
+      if (tab.structure || tab.structureDraft) {
+        return tab;
+      }
+      tab.running = true;
+      afterPaint(() => void structure.loadStructure(tab.id));
+    } else if (!tab.result && !tab.manuallyCancelled) {
+      tab.running = true;
+      afterPaint(() => void browse.loadTable(tab.id));
+    }
+    return tab;
+  }
+
+  // First visit goes to the last used tab of the table; repeated calls walk
+  // through all of its tabs in tab bar order.
+  function cycleTable(ref: TableTarget) {
+    const group = tabsForTable(ref);
+    const current = group.findIndex((t) => t.id === activeTabId.value);
+    if (!group.some((t) => t.view === "data")) {
+      return openTable(ref);
+    }
+    const next = current < 0 ? mostRecent(group)! : group[(current + 1) % group.length]!;
+    return showTableTab(next);
+  }
+
+  function openTable(opts: TableTarget & { view?: TableView; newTab?: boolean }) {
+    const view = opts.view === "structure" ? "structure" : "data";
+    const sameView = tabsForTable(opts).filter((t) => t.view === view);
+    const existing = mostRecent(sameView);
+    if (existing && !opts.newTab) {
+      return showTableTab(existing);
+    }
+    const baseTitle = tableTitle(opts.schema, opts.name, opts.database);
+    const titles = new Set(sameView.map((t) => t.title));
+    let title = baseTitle;
+    for (let n = 2; titles.has(title); n++) {
+      title = `${baseTitle} ${n}`;
     }
     const tab: TableTab = {
       kind: "table",
       id: crypto.randomUUID(),
-      title: tableTitle(opts.schema, opts.name, opts.database),
+      title,
       profileId: opts.profileId,
       database: opts.database,
       schema: opts.schema,
@@ -444,6 +476,7 @@ export const useWorkspaceStore = defineStore("query", () => {
     openForProfile,
     add,
     openTable,
+    cycleTable,
     close,
     closeFrom,
     snapshotForProfile,
