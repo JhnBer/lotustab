@@ -29,6 +29,7 @@ tasks:
       # 2026-08-27 13:24:53 +0200, commit ceea063
       BORN: "1787829893"
     cmds:
+      - cat build/birthday.txt
       - echo "🎂 LotusTab was born on Aug 27, 2026. It is $(( ($(date +%s) - {{.BORN}}) / 86400 )) days old."
 
   build:
