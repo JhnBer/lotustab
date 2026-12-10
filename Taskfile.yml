@@ -22,6 +22,15 @@ includes:
   android: ./build/android/Taskfile.yml
 
 tasks:
+  birthday:
+    summary: Shows how many days have passed since the first commit (v0.0.1)
+    silent: true
+    vars:
+      # 2026-08-27 13:24:53 +0200, commit ceea063
+      BORN: "1787829893"
+    cmds:
+      - echo "🎂 LotusTab was born on Aug 27, 2026. It is $(( ($(date +%s) - {{.BORN}}) / 86400 )) days old."
+
   build:
     summary: Builds the application
     cmds:

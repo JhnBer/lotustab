@@ -13,6 +13,7 @@ wails3 dev                              # local app
 wails3 task package                     # macOS .app → bin/lotustab.app
 wails3 task darwin:package:dmg          # macOS .dmg → bin/lotustab.dmg
 wails3 task darwin:package:universal    # Intel + Apple Silicon .app
+wails3 task birthday                    # days since the first commit 🎂 (because I always forget and I'm too lazy to count)
 ```
 
 On Windows and Linux, `wails3 task package` builds that platform's installer instead of a `.app`.
