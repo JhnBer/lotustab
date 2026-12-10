@@ -51,6 +51,11 @@ export function valuesEqual(a: unknown, b: unknown) {
   if (isNull(a) || isNull(b)) {
     return false;
   }
+  // JSON cells arrive as objects, while editors hand them back as text.
+  // Untouched text (compact or pretty-printed) is not a change.
+  if (typeof a === "object" && typeof b === "string") {
+    return b === JSON.stringify(a) || b === JSON.stringify(a, null, 2);
+  }
   if (typeof a === "object" || typeof b === "object") {
     return JSON.stringify(a) === JSON.stringify(b);
   }
