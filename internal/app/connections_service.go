@@ -299,8 +299,14 @@ func (s *ConnectionsService) Databases(ctx context.Context, id string) ([]string
 
 func (s *ConnectionsService) ensureOpen(ctx context.Context, id string) (driver.Conn, error) {
 	if conn, ok := s.manager.Get(id); ok {
-		if err := pingConn(ctx, conn); err == nil {
+		err := pingConn(ctx, conn)
+		if err == nil {
 			return conn, nil
+		}
+		// A canceled caller (e.g. the previous search keystroke) says nothing
+		// about the connection: keep it.
+		if cerr := ctx.Err(); cerr != nil {
+			return nil, cerr
 		}
 		_ = s.manager.Remove(id)
 	}
@@ -322,8 +328,12 @@ func (s *ConnectionsService) openOnce(ctx context.Context, id string) (driver.Co
 				return nil, err
 			}
 			if conn, ok := s.manager.Get(id); ok {
-				if err := pingConn(ctx, conn); err == nil {
+				err := pingConn(ctx, conn)
+				if err == nil {
 					return conn, nil
+				}
+				if cerr := ctx.Err(); cerr != nil {
+					return nil, cerr
 				}
 				_ = s.manager.Remove(id)
 			}

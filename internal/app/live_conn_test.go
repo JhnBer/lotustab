@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"path/filepath"
@@ -312,5 +313,25 @@ func TestExecuteTimeout(t *testing.T) {
 	_, err := qs.Execute(context.Background(), "p1", "SELECT 1", "", 10, 0, 1, "")
 	if err == nil || !strings.Contains(err.Error(), "timed out") {
 		t.Fatalf("expected timeout error, got %v", err)
+	}
+}
+
+func TestEnsureOpenKeepsSessionWhenCallerCanceled(t *testing.T) {
+	d := &stubDriver{}
+	s := stubService(t, d)
+	// A ping that fails because the caller gave up must not drop the session.
+	live := &stubConn{ping: context.Canceled}
+	s.manager.Put("p1", live)
+
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	if _, err := s.ensureOpen(ctx, "p1"); !errors.Is(err, context.Canceled) {
+		t.Fatalf("err = %v, want context.Canceled", err)
+	}
+	if live.closed {
+		t.Fatal("healthy connection was closed after caller cancel")
+	}
+	if _, ok := s.manager.Get("p1"); !ok {
+		t.Fatal("connection was removed from the manager")
 	}
 }
