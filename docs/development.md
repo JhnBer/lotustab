@@ -148,4 +148,4 @@ An export entry can set `database` and `tables` (`schema.name`). With `tables`, 
 pnpm --dir frontend compose
 ```
 
-Open <http://localhost:9334>. Pick a folder of generated shots and a language and theme for each side, select the area, set the split angle, then download or copy the PNG. The page lives in [`frontend/scripts/compose/`](../frontend/scripts/compose/) and is not part of the app build.
+Open <http://localhost:9334>. Pick a folder of generated shots and a language and theme for each side, select the area, set the split angle, then download or copy the PNG. In animation mode, add slides, set how long each one holds and how it wipes into the next, then download an mp4 (needs `ffmpeg`). The page lives in [`frontend/scripts/compose/`](../frontend/scripts/compose/) and is not part of the app build.

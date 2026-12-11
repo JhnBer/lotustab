@@ -22,12 +22,28 @@
   #source { cursor: crosshair; }
   #result { cursor: ew-resize; }
   #status { color: #999; min-height: 1.4em; }
+  .animation-only { display: none; }
+  body.animation .animation-only { display: block; }
+  body.animation div.animation-only { display: flex; }
+  body.animation .still-only { display: none; }
+  .player { gap: 8px; align-items: center; }
+  .player button { width: 70px; margin: 0; }
+  .player input { flex: 1; }
+  #timeline { flex-direction: column; gap: 8px; max-height: 45%; overflow: auto; }
+  .slide { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; border: 1px solid #2a2a2a; border-radius: 8px; padding: 6px 10px; }
+  .slide label { margin: 0; gap: 4px; color: #999; }
+  .slide select { width: auto; }
+  .slide input[type=number] { width: 64px; }
+  .slide button, #addSlide { width: auto; margin: 0; }
+  #addSlide { align-self: flex-start; flex-shrink: 0; }
 </style>
 </head>
 <body>
 <aside>
+  <label>Mode <select id="mode"><option value="still">picture</option><option value="animation">animation</option></select></label>
   <label>Folder <select id="folder"></select></label>
 
+  <div class="still-only">
   <fieldset>
     <legend>Left / bottom</legend>
     <label>Language <select id="localeA"></select></label>
@@ -39,11 +55,12 @@
     <label>Theme <select id="themeB"><option>light</option><option>dark</option></select></label>
   </fieldset>
   <button id="swap">Swap sides</button>
+  </div>
 
   <fieldset style="margin-top:12px">
     <legend>Split</legend>
     <label>Angle <span id="angleValue"></span><input id="angle" type="range" min="-90" max="90" step="1"></label>
-    <label>Position <input id="position" type="range" min="-1" max="1" step="0.005"></label>
+    <label class="still-only">Position <input id="position" type="range" min="-1" max="1" step="0.005"></label>
     <label>Line, px <input id="line" type="number" min="0" max="40"></label>
   </fieldset>
 
@@ -62,8 +79,17 @@
     <button id="full">Reset crop</button>
   </fieldset>
 
-  <button id="download">Download PNG</button>
-  <button id="copy">Copy to clipboard</button>
+  <fieldset class="animation-only">
+    <legend>Video</legend>
+    <label>FPS <select id="fps"><option>30</option><option>60</option></select></label>
+    <label>Loop back to first <input id="loop" type="checkbox"></label>
+    <button id="export">Download MP4</button>
+  </fieldset>
+
+  <div class="still-only">
+    <button id="download">Download PNG</button>
+    <button id="copy">Copy to clipboard</button>
+  </div>
   <p id="status"></p>
 </aside>
 
@@ -74,6 +100,8 @@
 <section>
   <h2 id="size">Result</h2>
   <div class="stage"><canvas id="result"></canvas></div>
+  <div class="animation-only player"><button id="play">Play</button><input id="scrub" type="range" min="0" step="0.01" value="0"></div>
+  <div id="timeline" class="animation-only"><div id="slides" style="display:contents"></div><button id="addSlide">+ Add slide</button></div>
 </section>
 
 <script>
@@ -145,11 +173,11 @@ function normal() {
   return { x: Math.cos(a), y: -Math.sin(a) };
 }
 
-function drawSplit(ctx, area, dest) {
+function drawSplit(ctx, area, dest, pair = images, position = Number($("position").value), lineWidth = Number($("line").value)) {
   const n = normal();
   const d = { x: -n.y, y: n.x };
   const reach = (Math.abs(n.x) * dest.w + Math.abs(n.y) * dest.h) / 2;
-  const offset = Number($("position").value) * reach;
+  const offset = position * reach;
   const p = { x: dest.x + dest.w / 2 + n.x * offset, y: dest.y + dest.h / 2 + n.y * offset };
   const L = (dest.w + dest.h) * 2;
   const at = (along, out) => [p.x + d.x * along + n.x * out, p.y + d.y * along + n.y * out];
@@ -163,7 +191,7 @@ function drawSplit(ctx, area, dest) {
   ctx.beginPath();
   ctx.rect(dest.x, dest.y, dest.w, dest.h);
   ctx.clip();
-  draw(images[0]);
+  draw(pair[0]);
   ctx.save();
   ctx.beginPath();
   ctx.moveTo(...at(L, 0));
@@ -172,9 +200,9 @@ function drawSplit(ctx, area, dest) {
   ctx.lineTo(...at(L, L));
   ctx.closePath();
   ctx.clip();
-  draw(images[1]);
+  draw(pair[1]);
   ctx.restore();
-  const line = Number($("line").value) * (dest.w / result.width);
+  const line = lineWidth * (dest.w / result.width);
   if (line > 0) {
     ctx.strokeStyle = "#fff";
     ctx.lineWidth = line;
@@ -191,8 +219,12 @@ function render() {
   const width = Math.min(4000, Number($("width").value) || Math.round(crop.w));
   result.width = Math.max(1, width);
   result.height = Math.max(1, Math.round(width * crop.h / crop.w));
-  drawSplit(result.getContext("2d"), crop, { x: 0, y: 0, w: result.width, h: result.height });
-  $("size").textContent = `Result ${result.width} × ${result.height}. Drag to move the split.`;
+  if (animating()) {
+    drawPreview();
+  } else {
+    drawSplit(result.getContext("2d"), crop, { x: 0, y: 0, w: result.width, h: result.height });
+    $("size").textContent = `Result ${result.width} × ${result.height}. Drag to move the split.`;
+  }
 
   const ctx = source.getContext("2d");
   const full = { x: 0, y: 0, w: source.width, h: source.height };
@@ -280,7 +312,7 @@ function moveSplit(e) {
   render();
 }
 result.addEventListener("pointerdown", (e) => {
-  if (!images) return;
+  if (!images || animating()) return;
   result.setPointerCapture(e.pointerId);
   moveSplit(e);
 });
@@ -340,7 +372,7 @@ async function init() {
   $("width").value = saved.width ?? "";
   await reload();
 }
-init();
 </script>
+<script src="/animate.js"></script>
 </body>
 </html>

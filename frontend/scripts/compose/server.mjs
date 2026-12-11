@@ -1,9 +1,10 @@
-// Local page that merges two generated screenshots with a diagonal split.
+// Local page that merges generated screenshots with a diagonal split, as a PNG or mp4.
 // Not part of the app build: run with `pnpm --dir frontend compose`.
 import fs from "node:fs";
 import http from "node:http";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { handleVideo } from "./video.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const shotsRoot = path.resolve(here, "../../../showcase/screenshots/generated");
@@ -40,6 +41,14 @@ const server = http.createServer((req, res) => {
   const url = new URL(req.url, "http://localhost");
   if (url.pathname === "/") {
     send(res, 200, "text/html; charset=utf-8", fs.readFileSync(path.join(here, "index.html")));
+    return;
+  }
+  if (url.pathname === "/animate.js") {
+    send(res, 200, "text/javascript; charset=utf-8", fs.readFileSync(path.join(here, "animate.js")));
+    return;
+  }
+  if (url.pathname.startsWith("/api/video/")) {
+    handleVideo(req, res, url).catch((err) => send(res, 500, "text/plain", err.message));
     return;
   }
   if (url.pathname === "/api/shots") {
