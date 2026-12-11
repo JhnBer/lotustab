@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>LotusTab screenshot composer</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; height: 100vh; display: grid; grid-template-columns: 280px 1fr 1fr; background: #111; color: #eee; font: 13px system-ui, sans-serif; }
+  aside { padding: 16px; border-right: 1px solid #2a2a2a; overflow: auto; }
+  section { display: flex; flex-direction: column; gap: 8px; padding: 16px; min-width: 0; min-height: 0; }
+  h2 { margin: 0; font-size: 12px; font-weight: 500; color: #999; }
+  fieldset { border: 1px solid #2a2a2a; border-radius: 8px; margin: 0 0 12px; padding: 10px; }
+  legend { color: #999; padding: 0 4px; }
+  label { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 6px 0; }
+  select, input[type=number], button { background: #1d1d1d; color: #eee; border: 1px solid #333; border-radius: 6px; padding: 5px 8px; font: inherit; }
+  select, input[type=number] { width: 150px; }
+  input[type=range] { width: 150px; }
+  button { cursor: pointer; width: 100%; margin-top: 6px; }
+  button:hover { background: #2a2a2a; }
+  .stage { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
+  canvas { max-width: 100%; max-height: 100%; touch-action: none; }
+  #source { cursor: crosshair; }
+  #result { cursor: ew-resize; }
+  #status { color: #999; min-height: 1.4em; }
+</style>
+</head>
+<body>
+<aside>
+  <label>Folder <select id="folder"></select></label>
+
+  <fieldset>
+    <legend>Left / bottom</legend>
+    <label>Language <select id="localeA"></select></label>
+    <label>Theme <select id="themeA"><option>light</option><option>dark</option></select></label>
+  </fieldset>
+  <fieldset>
+    <legend>Right / top</legend>
+    <label>Language <select id="localeB"></select></label>
+    <label>Theme <select id="themeB"><option>light</option><option>dark</option></select></label>
+  </fieldset>
+  <button id="swap">Swap sides</button>
+
+  <fieldset style="margin-top:12px">
+    <legend>Split</legend>
+    <label>Angle <span id="angleValue"></span><input id="angle" type="range" min="-90" max="90" step="1"></label>
+    <label>Position <input id="position" type="range" min="-1" max="1" step="0.005"></label>
+    <label>Line, px <input id="line" type="number" min="0" max="40"></label>
+  </fieldset>
+
+  <fieldset>
+    <legend>Crop</legend>
+    <label>Ratio
+      <select id="ratio">
+        <option value="1">1:1</option>
+        <option value="0.8">4:5</option>
+        <option value="1.7777777778">16:9</option>
+        <option value="1.91">1.91:1</option>
+        <option value="free">free</option>
+      </select>
+    </label>
+    <label>Output width <input id="width" type="number" min="100" max="4000" placeholder="as cropped"></label>
+    <button id="full">Reset crop</button>
+  </fieldset>
+
+  <button id="download">Download PNG</button>
+  <button id="copy">Copy to clipboard</button>
+  <p id="status"></p>
+</aside>
+
+<section>
+  <h2>Drag to select an area. Drag inside it to move, drag a corner to resize.</h2>
+  <div class="stage"><canvas id="source"></canvas></div>
+</section>
+<section>
+  <h2 id="size">Result</h2>
+  <div class="stage"><canvas id="result"></canvas></div>
+</section>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const STORE = "lotustab.compose";
+const source = $("source");
+const result = $("result");
+const fields = ["folder", "localeA", "themeA", "localeB", "themeB", "angle", "position", "line", "ratio", "width"];
+const saved = JSON.parse(localStorage.getItem(STORE) || "{}");
+
+let shots = {};
+let images = null; // [A, B]
+let crop = saved.crop || null; // in screenshot pixels
+let loadId = 0;
+
+function setOptions(select, values, wanted) {
+  select.replaceChildren(...values.map((v) => new Option(v, v)));
+  if (values.includes(wanted)) select.value = wanted;
+}
+
+function fillLocales(wantedA, wantedB) {
+  const locales = [...new Set(shots[$("folder").value].map((s) => s.locale))].sort();
+  setOptions($("localeA"), locales, wantedA);
+  setOptions($("localeB"), locales, wantedB);
+}
+
+function loadImage(side) {
+  const locale = $("locale" + side).value;
+  const theme = $("theme" + side).value;
+  const shot = shots[$("folder").value].find((s) => s.locale === locale && s.theme === theme);
+  if (!shot) return Promise.reject(new Error(`No ${locale} ${theme} screenshot in this folder`));
+  const img = new Image();
+  img.src = "/shot?file=" + encodeURIComponent(shot.file);
+  return img.decode().then(() => img);
+}
+
+async function reload() {
+  const id = ++loadId;
+  try {
+    const next = await Promise.all([loadImage("A"), loadImage("B")]);
+    if (id !== loadId) return;
+    images = next;
+    source.width = images[0].naturalWidth;
+    source.height = images[0].naturalHeight;
+    if (!crop || crop.x + crop.w > source.width || crop.y + crop.h > source.height) resetCrop();
+    $("status").textContent = "";
+    render();
+  } catch (err) {
+    $("status").textContent = err.message;
+  }
+}
+
+function ratio() {
+  return $("ratio").value === "free" ? null : Number($("ratio").value);
+}
+
+function resetCrop() {
+  const W = source.width;
+  const H = source.height;
+  const r = ratio() ?? W / H;
+  const w = Math.min(W, H * r);
+  const h = w / r;
+  crop = { x: (W - w) / 2, y: (H - h) / 2, w, h };
+}
+
+// Unit normal of the split line, pointing to side B. Angle 0 is a vertical line.
+function normal() {
+  const a = Number($("angle").value) * Math.PI / 180;
+  return { x: Math.cos(a), y: -Math.sin(a) };
+}
+
+function drawSplit(ctx, area, dest) {
+  const n = normal();
+  const d = { x: -n.y, y: n.x };
+  const reach = (Math.abs(n.x) * dest.w + Math.abs(n.y) * dest.h) / 2;
+  const offset = Number($("position").value) * reach;
+  const p = { x: dest.x + dest.w / 2 + n.x * offset, y: dest.y + dest.h / 2 + n.y * offset };
+  const L = (dest.w + dest.h) * 2;
+  const at = (along, out) => [p.x + d.x * along + n.x * out, p.y + d.y * along + n.y * out];
+  const draw = (img) => {
+    const sx = img.naturalWidth / source.width;
+    const sy = img.naturalHeight / source.height;
+    ctx.drawImage(img, area.x * sx, area.y * sy, area.w * sx, area.h * sy, dest.x, dest.y, dest.w, dest.h);
+  };
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(dest.x, dest.y, dest.w, dest.h);
+  ctx.clip();
+  draw(images[0]);
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(...at(L, 0));
+  ctx.lineTo(...at(-L, 0));
+  ctx.lineTo(...at(-L, L));
+  ctx.lineTo(...at(L, L));
+  ctx.closePath();
+  ctx.clip();
+  draw(images[1]);
+  ctx.restore();
+  const line = Number($("line").value) * (dest.w / result.width);
+  if (line > 0) {
+    ctx.strokeStyle = "#fff";
+    ctx.lineWidth = line;
+    ctx.beginPath();
+    ctx.moveTo(...at(L, 0));
+    ctx.lineTo(...at(-L, 0));
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function render() {
+  if (!images) return;
+  const width = Math.min(4000, Number($("width").value) || Math.round(crop.w));
+  result.width = Math.max(1, width);
+  result.height = Math.max(1, Math.round(width * crop.h / crop.w));
+  drawSplit(result.getContext("2d"), crop, { x: 0, y: 0, w: result.width, h: result.height });
+  $("size").textContent = `Result ${result.width} × ${result.height}. Drag to move the split.`;
+
+  const ctx = source.getContext("2d");
+  const full = { x: 0, y: 0, w: source.width, h: source.height };
+  ctx.drawImage(images[0], 0, 0, full.w, full.h);
+  ctx.fillStyle = "rgba(0,0,0,.65)";
+  ctx.fillRect(0, 0, full.w, full.h);
+  drawSplit(ctx, crop, crop);
+  const px = source.width / source.clientWidth || 1;
+  ctx.strokeStyle = "#f472b6";
+  ctx.lineWidth = 2 * px;
+  ctx.strokeRect(crop.x, crop.y, crop.w, crop.h);
+  ctx.fillStyle = "#f472b6";
+  for (const [x, y] of corners()) ctx.fillRect(x - 5 * px, y - 5 * px, 10 * px, 10 * px);
+
+  $("angleValue").textContent = $("angle").value + "°";
+  const state = Object.fromEntries(fields.map((f) => [f, $(f).value]));
+  localStorage.setItem(STORE, JSON.stringify({ ...state, crop }));
+}
+
+function corners() {
+  const { x, y, w, h } = crop;
+  return [[x, y], [x + w, y], [x, y + h], [x + w, y + h]];
+}
+
+function point(e, canvas) {
+  const box = canvas.getBoundingClientRect();
+  return {
+    x: (e.clientX - box.left) * canvas.width / box.width,
+    y: (e.clientY - box.top) * canvas.height / box.height,
+  };
+}
+
+const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
+let drag = null;
+
+source.addEventListener("pointerdown", (e) => {
+  if (!images) return;
+  source.setPointerCapture(e.pointerId);
+  const p = point(e, source);
+  const grab = 14 * source.width / source.clientWidth;
+  const i = corners().findIndex(([x, y]) => Math.hypot(p.x - x, p.y - y) < grab);
+  if (i >= 0) {
+    // Resize around the opposite corner.
+    const [x, y] = corners()[3 - i];
+    drag = { anchor: { x, y } };
+  } else if (p.x > crop.x && p.x < crop.x + crop.w && p.y > crop.y && p.y < crop.y + crop.h) {
+    drag = { move: { x: p.x - crop.x, y: p.y - crop.y } };
+  } else {
+    drag = { anchor: p };
+  }
+});
+
+source.addEventListener("pointermove", (e) => {
+  if (!drag) return;
+  const p = point(e, source);
+  if (drag.move) {
+    crop.x = clamp(p.x - drag.move.x, 0, source.width - crop.w);
+    crop.y = clamp(p.y - drag.move.y, 0, source.height - crop.h);
+  } else {
+    const a = drag.anchor;
+    const right = p.x >= a.x;
+    const down = p.y >= a.y;
+    const maxW = right ? source.width - a.x : a.x;
+    const maxH = down ? source.height - a.y : a.y;
+    let w = Math.min(Math.abs(p.x - a.x), maxW);
+    let h = Math.min(Math.abs(p.y - a.y), maxH);
+    const r = ratio();
+    if (r) {
+      w = Math.min(Math.max(w, h * r), maxW, maxH * r);
+      h = w / r;
+    }
+    if (w < 20 || h < 20) return;
+    crop = { x: right ? a.x : a.x - w, y: down ? a.y : a.y - h, w, h };
+  }
+  render();
+});
+source.addEventListener("pointerup", () => { drag = null; });
+
+function moveSplit(e) {
+  const p = point(e, result);
+  const n = normal();
+  const reach = (Math.abs(n.x) * result.width + Math.abs(n.y) * result.height) / 2;
+  const offset = (p.x - result.width / 2) * n.x + (p.y - result.height / 2) * n.y;
+  $("position").value = clamp(offset / reach, -1, 1);
+  render();
+}
+result.addEventListener("pointerdown", (e) => {
+  if (!images) return;
+  result.setPointerCapture(e.pointerId);
+  moveSplit(e);
+});
+result.addEventListener("pointermove", (e) => {
+  if (result.hasPointerCapture(e.pointerId)) moveSplit(e);
+});
+
+$("folder").addEventListener("change", () => {
+  fillLocales($("localeA").value, $("localeB").value);
+  reload();
+});
+for (const id of ["localeA", "themeA", "localeB", "themeB"]) $(id).addEventListener("change", reload);
+for (const id of ["angle", "position", "line", "width"]) $(id).addEventListener("input", render);
+$("ratio").addEventListener("change", () => { if (images) { resetCrop(); render(); } });
+$("full").addEventListener("click", () => { if (images) { resetCrop(); render(); } });
+$("swap").addEventListener("click", () => {
+  for (const key of ["locale", "theme"]) {
+    [$(key + "A").value, $(key + "B").value] = [$(key + "B").value, $(key + "A").value];
+  }
+  reload();
+});
+
+$("download").addEventListener("click", () => {
+  result.toBlob((blob) => {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `${$("folder").value.replaceAll("/", "-")}_${$("localeA").value}-${$("themeA").value}_${$("localeB").value}-${$("themeB").value}.png`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  });
+});
+$("copy").addEventListener("click", async () => {
+  try {
+    const png = new Promise((resolve) => result.toBlob(resolve));
+    await navigator.clipboard.write([new ClipboardItem({ "image/png": png })]);
+    $("status").textContent = "Copied";
+  } catch (err) {
+    $("status").textContent = err.message;
+  }
+});
+
+async function init() {
+  shots = await (await fetch("/api/shots")).json();
+  const folders = Object.keys(shots).sort();
+  if (!folders.length) {
+    $("status").textContent = "No screenshots yet. Run: pnpm --dir frontend shots:locales";
+    return;
+  }
+  setOptions($("folder"), folders, saved.folder ?? "dialogs/export");
+  fillLocales(saved.localeA ?? "en", saved.localeB ?? "ja");
+  $("themeA").value = saved.themeA ?? "light";
+  $("themeB").value = saved.themeB ?? "dark";
+  $("angle").value = saved.angle ?? 42;
+  $("position").value = saved.position ?? 0;
+  $("line").value = saved.line ?? 0;
+  $("ratio").value = saved.ratio ?? "1";
+  $("width").value = saved.width ?? "";
+  await reload();
+}
+init();
+</script>
+</body>
+</html>

@@ -9,6 +9,7 @@
     "build": "vue-tsc && vite build --mode production",
     "preview": "vite preview",
     "locales": "node scripts/locale-coverage.mjs",
+    "compose": "node scripts/compose/server.mjs",
     "shots": "node scripts/shots.mjs",
     "shots:locales": "node scripts/shots.mjs --all-locales"
   },
