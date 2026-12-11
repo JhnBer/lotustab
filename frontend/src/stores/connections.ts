@@ -63,6 +63,15 @@ export const useConnectionsStore = defineStore("connections", () => {
     return drivers.value.find((d) => d.id === id);
   }
 
+  /** Import needs a live connection whose driver accepts SQL scripts. */
+  function canImport(id: string) {
+    if (!isConnected(id)) {
+      return false;
+    }
+    const profile = profiles.value.find((p) => p.id === id);
+    return Boolean(profile && driverById(profile.driverId)?.importFormats?.includes("sql"));
+  }
+
   function profileById(id: string) {
     return profiles.value.find((p) => p.id === id);
   }
@@ -301,6 +310,7 @@ export const useConnectionsStore = defineStore("connections", () => {
     isConnecting,
     isPinned,
     driverById,
+    canImport,
     profileById,
     specFor,
     refresh,

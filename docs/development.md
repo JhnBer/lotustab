@@ -114,6 +114,13 @@ PGPORT=5433 wails3 task test:integration
 
 The user needs `CREATEDB`. The test creates its own database `lotustab_it`, kills only sessions in that database, and drops it at the end, so other data on the server is not touched. The password goes to an in-memory keychain, not the system one. A run takes about 6 seconds.
 
+[`internal/drivers/mysql/integration_import_test.go`](../internal/drivers/mysql/integration_import_test.go) checks SQL import against MySQL: `DELIMITER` blocks, gzip, stop vs. continue on error, cancel, and that session settings from the script (`FOREIGN_KEY_CHECKS=0`, an open `BEGIN`) do not leak into pooled connections. It is skipped unless `MYSQL_HOST` is set; it creates and drops `lotustab_import_it`:
+
+```bash
+docker run -d --rm --name lotustab-mysql -e MYSQL_ROOT_PASSWORD=test -p 127.0.0.1:13306:3306 mysql:8.4
+MYSQL_HOST=127.0.0.1 MYSQL_PORT=13306 MYSQL_PASSWORD=test go test -tags integration -count=1 -run Integration -v ./internal/drivers/mysql/
+```
+
 ## Screenshots
 
 Shots of the Vue UI, one file per scenario, locale, and theme. The catalog in [`frontend/src/shots/catalog.ts`](../frontend/src/shots/catalog.ts) says how to open a screen. A file in [`frontend/src/shots/scenarios/`](../frontend/src/shots/scenarios/) lists which screens to take. Language and theme are not stored there.

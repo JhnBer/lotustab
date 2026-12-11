@@ -15,6 +15,7 @@ export type {
     ColumnPatch,
     DriverInfo,
     Field,
+    ImportError,
     Option,
     QueryBatch,
     QueryResult,

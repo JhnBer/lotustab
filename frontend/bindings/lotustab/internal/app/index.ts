@@ -6,6 +6,7 @@ import * as ColumnWidthsService from "./columnwidthsservice.js";
 import * as ConnectionsService from "./connectionsservice.js";
 import * as DriversService from "./driversservice.js";
 import * as ExportService from "./exportservice.js";
+import * as ImportService from "./importservice.js";
 import * as QueryService from "./queryservice.js";
 import * as WindowsService from "./windowsservice.js";
 export {
@@ -14,6 +15,7 @@ export {
     ConnectionsService,
     DriversService,
     ExportService,
+    ImportService,
     QueryService,
     WindowsService
 };
@@ -26,6 +28,9 @@ export type {
     ExportPathResult,
     ExportResult,
     ExportTableRequest,
+    ImportFile,
+    ImportRequest,
+    ImportResult,
     OutputStatus,
     SaveProfileInput,
     SaveResultItem,

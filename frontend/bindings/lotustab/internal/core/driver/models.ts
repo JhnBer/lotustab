@@ -97,6 +97,11 @@ export interface DriverInfo {
     "displayName": string;
     "connectionSpec": Field[] | null;
     "columnTypes": string[] | null;
+
+    /**
+     * ImportFormats lists file formats the driver can import; empty means none.
+     */
+    "importFormats": string[] | null;
 }
 
 /**
@@ -130,6 +135,15 @@ export enum FieldType {
     FieldSelect = "select",
     FieldCheckbox = "checkbox",
 };
+
+/**
+ * ImportError is one statement the server rejected.
+ */
+export interface ImportError {
+    "index": number;
+    "statement": string;
+    "message": string;
+}
 
 /**
  * Option is a selectable value for FieldSelect.

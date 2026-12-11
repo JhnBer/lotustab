@@ -9,6 +9,7 @@
     "connect": "Connect",
     "disconnect": "Disconnect",
     "export": "Export…",
+    "import": "Import…",
     "pin": "Pin",
     "unpin": "Unpin",
     "clone": "Clone",
@@ -420,15 +421,41 @@
     "gzip": "Compress with gzip",
     "deleteOnAbort": "Delete files on abort/error"
   },
+  "import": {
+    "title": "Import",
+    "help": "Run a SQL file (.sql or .sql.gz) against a connected database, statement by statement.",
+    "file": "File",
+    "noFile": "No file selected",
+    "databaseFromFile": "From file (USE statements)",
+    "databaseHelp": "Statements run in this database unless the file switches with USE.",
+    "noConnections": "Connect to a database that supports import first.",
+    "continueOnError": "Continue on error",
+    "continueOnErrorHelp": "Skip statements the server rejects instead of stopping.",
+    "start": "Import",
+    "importing": "Importing",
+    "cancel": "Cancel import",
+    "back": "Back",
+    "statements": "{n} statements",
+    "failedCount": "{n} failed",
+    "statementN": "Statement {n}",
+    "done": "Imported {file}: {n} statements",
+    "doneWithErrors": "Import finished: {n} statements ran, {failed} failed.",
+    "stopped": "Import stopped at an error after {n} statements.",
+    "errorsTruncated": "Showing the first {n} errors.",
+    "canceled": "Import canceled after {n} statements. Statements that already ran are not undone."
+  },
   "transfers": {
     "title": "Transfers",
-    "exports": "Exports",
-    "subtitle": "Active and recent exports in this session.",
-    "empty": "No exports yet.",
+    "history": "Imports and exports",
+    "subtitle": "Active and recent imports and exports in this session.",
+    "empty": "No imports or exports yet.",
     "cleared": "This list is cleared when the app restarts.",
     "running": "Running",
     "done": "Done",
     "failed": "Failed",
-    "canceled": "Canceled"
+    "canceled": "Canceled",
+    "kindImport": "Import",
+    "kindExport": "Export",
+    "statementsOf": "{n} statements · {bytes} of {total}"
   }
 }

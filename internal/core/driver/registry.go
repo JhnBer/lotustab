@@ -69,7 +69,18 @@ func (r *Registry) Infos() []DriverInfo {
 			DisplayName:    d.DisplayName(),
 			ConnectionSpec: d.ConnectionSpec(),
 			ColumnTypes:    d.ColumnTypes(),
+			ImportFormats:  ImportFormatsOf(d),
 		})
 	}
 	return out
+}
+
+// ImportFormatsOf returns the formats d can import, never nil.
+func ImportFormatsOf(d Driver) []string {
+	if imp, ok := d.(ImportDriver); ok {
+		if formats := imp.ImportFormats(); len(formats) > 0 {
+			return formats
+		}
+	}
+	return []string{}
 }

@@ -87,6 +87,7 @@ const postgres: DriverInfo = {
   id: "postgres",
   displayName: "PostgreSQL",
   columnTypes: null,
+  importFormats: null,
   connectionSpec: [
     {
       key: "host",
@@ -203,6 +204,8 @@ export const DriversService = service({
 });
 
 export const ExportService = service({});
+
+export const ImportService = service({});
 
 export const QueryService = service({
   ListTables: (_profileId: string, database: string) => ok(tablesFor(database) as TableInfo[]),

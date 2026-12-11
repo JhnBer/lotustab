@@ -64,6 +64,7 @@ func main() {
 	connections := app.NewConnectionsService(registry, store, secretStore, manager, hostKeys)
 	queries := app.NewQueryServiceFromConnections(connections)
 	exports := app.NewExportService(connections)
+	imports := app.NewImportService(connections)
 	drivers := app.NewDriversService(registry)
 	widths := app.NewColumnWidthsService(columnWidths)
 	windows := app.NewWindowsService()
@@ -80,6 +81,7 @@ func main() {
 			application.NewServiceWithOptions(connections, serviceOptions),
 			application.NewServiceWithOptions(queries, serviceOptions),
 			application.NewServiceWithOptions(exports, serviceOptions),
+			application.NewServiceWithOptions(imports, serviceOptions),
 			application.NewServiceWithOptions(widths, serviceOptions),
 			application.NewServiceWithOptions(windows, serviceOptions),
 			application.NewServiceWithOptions(about, serviceOptions),
@@ -92,7 +94,7 @@ func main() {
 		},
 	})
 
-	applyAppMenu(appl)
+	applyAppMenu(appl, imports)
 	appl.Window.NewWithOptions(app.WindowOptions("main", "LotusTab", "/"))
 
 	if err := appl.Run(); err != nil {
@@ -100,10 +102,19 @@ func main() {
 	}
 }
 
-func applyAppMenu(appl *application.App) {
+func applyAppMenu(appl *application.App, imports *app.ImportService) {
 	menu := appl.NewMenu()
 	menu.AddRole(application.AppMenu)
 	fileMenu := menu.AddSubmenu("File")
+	importItem := fileMenu.Add("Import").OnClick(func(*application.Context) {
+		appl.Event.Emit("open:import-data")
+	})
+	// Import needs a live connection whose driver can import.
+	importItem.SetEnabled(imports.HasImportableConnection())
+	appl.Event.On("connections:changed", func(*application.CustomEvent) {
+		enabled := imports.HasImportableConnection()
+		application.InvokeAsync(func() { importItem.SetEnabled(enabled) })
+	})
 	fileMenu.Add("Export").OnClick(func(*application.Context) {
 		appl.Event.Emit("open:export-data")
 	})

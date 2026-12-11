@@ -111,6 +111,39 @@ export interface ExportTableRequest {
 }
 
 /**
+ * ImportFile is the script chosen for an import.
+ */
+export interface ImportFile {
+    "path": string;
+    "name": string;
+    "size": number;
+    "canceled": boolean;
+}
+
+/**
+ * ImportRequest runs one SQL script against a connected profile.
+ */
+export interface ImportRequest {
+    "profileId": string;
+    "database": string;
+    "path": string;
+    "continueOnError": boolean;
+}
+
+/**
+ * ImportResult is returned when an import finishes, stops or is canceled.
+ */
+export interface ImportResult {
+    "statements": number;
+    "failed": number;
+    "errors": driver$0.ImportError[] | null;
+    "stopped": boolean;
+    "canceled": boolean;
+    "bytes": number;
+    "durationMs": number;
+}
+
+/**
  * OutputStatus describes whether a dump destination already has data.
  */
 export interface OutputStatus {

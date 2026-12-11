@@ -9,6 +9,7 @@
     "connect": "接続",
     "disconnect": "切断",
     "export": "エクスポート…",
+    "import": "インポート…",
     "pin": "ピン留め",
     "unpin": "ピン留めを解除",
     "clone": "複製",
@@ -420,15 +421,41 @@
     "gzip": "gzip で圧縮",
     "deleteOnAbort": "中止またはエラー時にファイルを削除"
   },
+  "import": {
+    "title": "インポート",
+    "help": "接続中のデータベースで SQL ファイル（.sql または .sql.gz）をステートメントごとに実行します。",
+    "file": "ファイル",
+    "noFile": "ファイルが選択されていません",
+    "databaseFromFile": "ファイルに従う（USE 文）",
+    "databaseHelp": "ファイル内の USE で切り替えない限り、このデータベースで実行されます。",
+    "noConnections": "先にインポートに対応したデータベースへ接続してください。",
+    "continueOnError": "エラー時も続行",
+    "continueOnErrorHelp": "サーバーが拒否したステートメントで停止せず、スキップします。",
+    "start": "インポート",
+    "importing": "インポート中",
+    "cancel": "インポートをキャンセル",
+    "back": "戻る",
+    "statements": "{n} ステートメント",
+    "failedCount": "{n} 件失敗",
+    "statementN": "ステートメント {n}",
+    "done": "{file} をインポートしました：{n} ステートメント",
+    "doneWithErrors": "インポート完了：{n} 件実行、{failed} 件失敗。",
+    "stopped": "{n} ステートメント実行後、エラーでインポートを停止しました。",
+    "errorsTruncated": "最初の {n} 件のエラーを表示しています。",
+    "canceled": "{n} ステートメント実行後にインポートをキャンセルしました。実行済みのステートメントは元に戻りません。"
+  },
   "transfers": {
     "title": "転送",
-    "exports": "エクスポート",
-    "subtitle": "このセッションで進行中および最近のエクスポート。",
-    "empty": "エクスポートはまだありません。",
+    "history": "インポートとエクスポート",
+    "subtitle": "このセッションで進行中および最近のインポートとエクスポート。",
+    "empty": "インポートやエクスポートはまだありません。",
     "cleared": "アプリを再起動するとこの一覧は消去されます。",
     "running": "実行中",
     "done": "完了",
     "failed": "失敗",
-    "canceled": "キャンセル済み"
+    "canceled": "キャンセル済み",
+    "kindImport": "インポート",
+    "kindExport": "エクスポート",
+    "statementsOf": "{n} ステートメント · {bytes} / {total}"
   }
 }

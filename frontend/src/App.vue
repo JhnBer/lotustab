@@ -24,10 +24,12 @@ import { Toaster } from "@/components/ui/sonner";
 import { useBlockHistoryBackspace } from "@/composables/useBlockHistoryBackspace";
 import { useConnectionTint } from "@/composables/useConnectionTint";
 import { useExportData } from "@/composables/useExportData";
+import { useImportData } from "@/composables/useImportData";
 import { useTitleBarHeight } from "@/composables/useTitleBarHeight";
 import { useWorkspaceShortcuts } from "@/composables/useWorkspaceShortcuts";
 import HostKeyDialog from "@/features/connections/HostKeyDialog.vue";
 import ExportDataDialog from "@/features/export/ExportDataDialog.vue";
+import ImportDataDialog from "@/features/import/ImportDataDialog.vue";
 import { errorMessage } from "@/lib/errors";
 import { WindowsService } from "@/lib/wails";
 import { useConnectionsStore } from "@/stores/connections";
@@ -45,6 +47,12 @@ const updates = useUpdatesStore();
 const { tintClass: headerTint } = useConnectionTint();
 const { open: exportDataOpen, presetProfileId, presetDatabase, openExportData } =
   useExportData();
+const {
+  open: importDataOpen,
+  presetProfileId: importProfileId,
+  presetDatabase: importDatabase,
+  openImportData,
+} = useImportData();
 useWorkspaceShortcuts();
 useBlockHistoryBackspace();
 const titlebarHeight = useTitleBarHeight();
@@ -90,6 +98,9 @@ onMounted(async () => {
   }
   Events.On("open:export-data", () => {
     openExportData();
+  });
+  Events.On("open:import-data", () => {
+    openImportData();
   });
   try {
     const name = await Window.Name();
@@ -189,6 +200,11 @@ onMounted(async () => {
         v-model:open="exportDataOpen"
         :profile-id="presetProfileId"
         :database="presetDatabase"
+      />
+      <ImportDataDialog
+        v-model:open="importDataOpen"
+        :profile-id="importProfileId"
+        :database="importDatabase"
       />
     </template>
   </div>

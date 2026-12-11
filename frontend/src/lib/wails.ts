@@ -1,6 +1,7 @@
 import {
   ConnectionsService as Connections,
   ExportService as Exports,
+  ImportService as Imports,
   QueryService as Queries,
 } from "../../bindings/lotustab/internal/app";
 import { guardHostKey } from "./hostKey";
@@ -45,6 +46,11 @@ export const ExportService = {
   ExportTables: guardHostKey(Exports.ExportTables, once),
 };
 
+export const ImportService = {
+  ...Imports,
+  ImportSQL: guardHostKey(Imports.ImportSQL, once),
+};
+
 export type {
   AboutInfo,
   BatchExportRequest,
@@ -53,6 +59,9 @@ export type {
   ExportPathResult,
   ExportResult,
   ExportTableRequest,
+  ImportFile,
+  ImportRequest,
+  ImportResult,
   OutputStatus,
   SaveProfileInput,
   SaveResultItem,
@@ -70,6 +79,7 @@ export type {
   ColumnOp,
   DriverInfo,
   Field,
+  ImportError,
   QueryBatch,
   QueryResult,
   RowEdit,

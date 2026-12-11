@@ -2,6 +2,7 @@
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 import { useNow } from "@vueuse/core";
+import { Download, Upload } from "@lucide/vue";
 import { Badge } from "@/components/ui/badge";
 import { Spinner } from "@/components/ui/spinner";
 import { formatBytes, formatDuration, formatRows } from "@/features/export/format";
@@ -22,6 +23,21 @@ function elapsed(rec: TransferRecord): string {
     return formatDuration(rec.durationMs);
   }
   return formatDuration(now.value.getTime() - rec.startedAt);
+}
+
+function progressLabel(rec: TransferRecord): string {
+  if (rec.kind === "import") {
+    const n = formatRows(rec.rows);
+    if (rec.totalBytes != null) {
+      return t("transfers.statementsOf", {
+        n,
+        bytes: formatBytes(rec.bytes),
+        total: formatBytes(rec.totalBytes),
+      });
+    }
+    return `${t("import.statements", { n })} · ${formatBytes(rec.bytes)}`;
+  }
+  return `${rowsLabel(rec)} · ${formatBytes(rec.bytes)}`;
 }
 
 function rowsLabel(rec: TransferRecord): string {
@@ -62,7 +78,7 @@ function statusVariant(status: TransferStatus): "default" | "secondary" | "destr
 <template>
   <section class="mx-auto flex h-full w-full max-w-2xl flex-col gap-6 overflow-auto py-2">
     <div>
-      <h1 class="text-lg font-medium">{{ t('transfers.exports') }}</h1>
+      <h1 class="text-lg font-medium">{{ t('transfers.history') }}</h1>
       <p class="text-muted-foreground mt-1 text-sm">
         {{ t('transfers.subtitle') }}
       </p>
@@ -81,14 +97,24 @@ function statusVariant(status: TransferStatus): "default" | "secondary" | "destr
         <div class="min-w-0 flex-1">
           <div class="flex items-center gap-2">
             <Spinner v-if="rec.status === 'running'" class="size-3.5 shrink-0" />
+            <component
+              :is="rec.kind === 'import' ? Upload : Download"
+              v-else
+              class="text-muted-foreground size-3.5 shrink-0"
+              :aria-label="rec.kind === 'import' ? t('transfers.kindImport') : t('transfers.kindExport')"
+            />
             <p class="truncate text-sm font-medium">{{ rec.table }}</p>
             <Badge :variant="statusVariant(rec.status)">
               {{ statusLabel(rec.status) }}
             </Badge>
           </div>
           <p class="text-muted-foreground mt-1 text-xs">
-            {{ rowsLabel(rec) }}
-            · {{ formatBytes(rec.bytes) }}
+            <template v-if="rec.kind === 'import'">{{ t('transfers.kindImport') }}</template>
+            <template v-else>{{ t('transfers.kindExport') }}</template>
+            · {{ progressLabel(rec) }}
+            <span v-if="rec.failed" class="text-destructive">
+              · {{ t('import.failedCount', { n: formatRows(rec.failed) }) }}
+            </span>
             · {{ elapsed(rec) }}
           </p>
           <p v-if="rec.error" class="text-destructive mt-1 truncate text-xs">

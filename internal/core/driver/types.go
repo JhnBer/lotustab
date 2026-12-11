@@ -227,6 +227,8 @@ type DriverInfo struct {
 	DisplayName    string   `json:"displayName"`
 	ConnectionSpec []Field  `json:"connectionSpec"`
 	ColumnTypes    []string `json:"columnTypes"`
+	// ImportFormats lists file formats the driver can import; empty means none.
+	ImportFormats []string `json:"importFormats"`
 }
 
 // Param returns a connection parameter or a default.

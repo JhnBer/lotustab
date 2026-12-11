@@ -35,7 +35,7 @@ const { t } = useI18n();
           <SidebarMenu>
             <SidebarMenuItem>
               <SidebarMenuButton as-child :is-active="route.path === '/transfers'">
-                <RouterLink to="/transfers">{{ t('transfers.exports') }}</RouterLink>
+                <RouterLink to="/transfers">{{ t('transfers.history') }}</RouterLink>
               </SidebarMenuButton>
             </SidebarMenuItem>
           </SidebarMenu>

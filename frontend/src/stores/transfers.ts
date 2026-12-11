@@ -3,13 +3,22 @@ import { defineStore } from "pinia";
 
 export type TransferStatus = "running" | "done" | "failed" | "canceled";
 
+export type TransferKind = "export" | "import";
+
 export type TransferRecord = {
   id: string;
+  kind: TransferKind;
+  /** Table, file or folder name shown in the list. */
   table: string;
   status: TransferStatus;
+  /** Rows for exports; statements for imports. */
   rows: number;
   totalRows: number | null;
   bytes: number;
+  /** Import only: file size, so progress reads as bytes of total. */
+  totalBytes?: number;
+  /** Import only: statements the server rejected. */
+  failed?: number;
   startedAt: number;
   durationMs?: number;
   error?: string;
@@ -24,10 +33,17 @@ export const useTransfersStore = defineStore("transfers", () => {
     () => records.value.filter((r) => r.status === "running").length,
   );
 
-  function start(table: string, totalRows: number | null): string {
-    const id = `export-${++seq}-${Date.now()}`;
+  function start(
+    table: string,
+    totalRows: number | null,
+    extra: { kind?: TransferKind; totalBytes?: number } = {},
+  ): string {
+    const kind = extra.kind ?? "export";
+    const id = `${kind}-${++seq}-${Date.now()}`;
     records.value.unshift({
       id,
+      kind,
+      totalBytes: extra.totalBytes,
       table,
       status: "running",
       rows: 0,
@@ -38,7 +54,7 @@ export const useTransfersStore = defineStore("transfers", () => {
     return id;
   }
 
-  function update(id: string, patch: { rows?: number; bytes?: number }) {
+  function update(id: string, patch: { rows?: number; bytes?: number; failed?: number }) {
     const rec = records.value.find((r) => r.id === id);
     if (!rec || rec.status !== "running") {
       return;
@@ -49,11 +65,21 @@ export const useTransfersStore = defineStore("transfers", () => {
     if (patch.bytes != null) {
       rec.bytes = patch.bytes;
     }
+    if (patch.failed != null) {
+      rec.failed = patch.failed;
+    }
   }
 
   function finish(
     id: string,
-    result: { rows?: number; bytes?: number; files?: string[]; canceled?: boolean },
+    result: {
+      rows?: number;
+      bytes?: number;
+      failed?: number;
+      files?: string[];
+      canceled?: boolean;
+      error?: string;
+    },
   ) {
     const rec = records.value.find((r) => r.id === id);
     if (!rec) {
@@ -65,7 +91,11 @@ export const useTransfersStore = defineStore("transfers", () => {
     if (result.bytes != null) {
       rec.bytes = result.bytes;
     }
+    if (result.failed != null) {
+      rec.failed = result.failed;
+    }
     rec.files = result.files ?? rec.files;
+    rec.error = result.error ?? rec.error;
     rec.durationMs = Date.now() - rec.startedAt;
     rec.status = result.canceled ? "canceled" : "done";
   }

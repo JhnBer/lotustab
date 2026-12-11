@@ -9,6 +9,7 @@
     "connect": "连接",
     "disconnect": "断开连接",
     "export": "导出…",
+    "import": "导入…",
     "pin": "固定",
     "unpin": "取消固定",
     "clone": "克隆",
@@ -420,15 +421,41 @@
     "gzip": "使用 gzip 压缩",
     "deleteOnAbort": "中止或出错时删除文件"
   },
+  "import": {
+    "title": "导入",
+    "help": "在已连接的数据库上逐条执行 SQL 文件（.sql 或 .sql.gz）。",
+    "file": "文件",
+    "noFile": "未选择文件",
+    "databaseFromFile": "由文件决定（USE 语句）",
+    "databaseHelp": "除非文件中用 USE 切换，语句将在此数据库中执行。",
+    "noConnections": "请先连接一个支持导入的数据库。",
+    "continueOnError": "出错时继续",
+    "continueOnErrorHelp": "跳过服务器拒绝的语句，而不是停止。",
+    "start": "导入",
+    "importing": "正在导入",
+    "cancel": "取消导入",
+    "back": "返回",
+    "statements": "{n} 条语句",
+    "failedCount": "{n} 条失败",
+    "statementN": "第 {n} 条语句",
+    "done": "已导入 {file}：{n} 条语句",
+    "doneWithErrors": "导入完成：执行 {n} 条，失败 {failed} 条。",
+    "stopped": "执行 {n} 条语句后因错误停止导入。",
+    "errorsTruncated": "仅显示前 {n} 个错误。",
+    "canceled": "已在执行 {n} 条语句后取消导入。已执行的语句不会撤销。"
+  },
   "transfers": {
     "title": "传输",
-    "exports": "导出",
-    "subtitle": "本次会话中正在进行和最近的导出。",
-    "empty": "还没有导出。",
+    "history": "导入和导出",
+    "subtitle": "本次会话中正在进行和最近的导入与导出。",
+    "empty": "还没有导入或导出。",
     "cleared": "应用重启后此列表会被清空。",
     "running": "进行中",
     "done": "完成",
     "failed": "失败",
-    "canceled": "已取消"
+    "canceled": "已取消",
+    "kindImport": "导入",
+    "kindExport": "导出",
+    "statementsOf": "{n} 条语句 · {bytes} / {total}"
   }
 }
