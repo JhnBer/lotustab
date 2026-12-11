@@ -170,6 +170,29 @@ onUnmounted(() => {
   stopClock();
 });
 
+if (import.meta.env.VITE_SHOTS === "1") {
+  void import("@/shots/importShot").then(({ bindImportShot }) =>
+    bindImportShot({
+      ready: () => Boolean(profileId.value) && !loadingDbs.value && databases.value.length > 0,
+      setDatabase: (name) => {
+        database.value = name;
+      },
+      setFile: (next) => {
+        file.value = next;
+      },
+      showRunning: (next, elapsed) => {
+        progress.value = { ...next };
+        elapsedMs.value = elapsed;
+        phase.value = "importing";
+      },
+      showResult: (res) => {
+        result.value = res;
+        phase.value = "done";
+      },
+    }),
+  );
+}
+
 function defaultProfile(preferred: string): string {
   const list = importableProfiles.value;
   if (preferred && list.some((p) => p.id === preferred)) {

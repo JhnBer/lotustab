@@ -1,6 +1,7 @@
 import { CancellablePromise } from "@wailsio/runtime";
 import { nextTick } from "vue";
 import { useExportData } from "@/composables/useExportData";
+import { useImportData } from "@/composables/useImportData";
 import { useConnectionsStore } from "@/stores/connections";
 import { useExplorerStore } from "@/stores/explorer";
 import { isTableTab, useQueryStore } from "@/stores/query";
@@ -12,9 +13,10 @@ import {
   connectionOpenerReady,
   openConnectionEdit,
 } from "@/shots/connectionEdit";
-import { isExportShot, menuPath, shotById } from "@/shots/catalog";
+import { isExportShot, menuPath, shotById, type ImportShotState } from "@/shots/catalog";
 import { armExportShot, EXPORT_OUTPUT_DIR } from "@/shots/exportShot";
-import { DEMO_DATABASE, PROFILE_ID } from "@/shots/fixture";
+import { applyImportShot } from "@/shots/importShot";
+import { DEMO_DATABASE, MYSQL_PROFILE_ID, PROFILE_ID } from "@/shots/fixture";
 
 function shotParams(): URLSearchParams {
   return new URLSearchParams(window.location.search);
@@ -110,6 +112,12 @@ async function openExportShot(database: string, tables: string[] | undefined) {
   await waitForDialog();
 }
 
+async function openImportShot(state: ImportShotState) {
+  useImportData().openImportData(MYSQL_PROFILE_ID, "shop");
+  await waitForDialog();
+  await applyImportShot(state, "shop", waitUntil);
+}
+
 async function openConnectionShot(overrides: Profile["params"] = {}) {
   const connections = useConnectionsStore();
   const profile = connections.profileById(PROFILE_ID);
@@ -177,6 +185,10 @@ async function openShot() {
   }
   if (shot.open?.dialog === "export-data") {
     await openExportShot(database ?? "", tables);
+    return;
+  }
+  if (shot.open?.dialog === "import-data") {
+    await openImportShot(shot.open.state);
     return;
   }
   if (shot.open?.dialog === "connection-edit") {

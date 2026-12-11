@@ -5,6 +5,11 @@ export const PROFILE_ID = "example";
 export const PROFILE_NAME = "LotusTab example";
 export const DEMO_DATABASE = "lotustab";
 
+/** Made-up MySQL connection for import shots: unpinned, so other shots don't show it. */
+export const MYSQL_PROFILE_ID = "example-mysql";
+export const MYSQL_PROFILE_NAME = "Shop (MySQL)";
+export const MYSQL_DATABASES = ["analytics", "shop"];
+
 export type FixtureTable = {
   schema: string;
   name: string;

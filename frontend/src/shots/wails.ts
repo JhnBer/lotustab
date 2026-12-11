@@ -8,7 +8,17 @@ import type {
 } from "../../bindings/lotustab/internal/core/driver/models";
 import type { Profile } from "../../bindings/lotustab/internal/core/connection/models";
 import type { AboutInfo, ConnectionsState } from "../../bindings/lotustab/internal/app/models";
-import { DEMO_DATABASE, fixture, PROFILE_ID, PROFILE_NAME, tablesFor } from "./fixture";
+import { isImportShot, shotById } from "./catalog";
+import {
+  DEMO_DATABASE,
+  fixture,
+  MYSQL_DATABASES,
+  MYSQL_PROFILE_ID,
+  MYSQL_PROFILE_NAME,
+  PROFILE_ID,
+  PROFILE_NAME,
+  tablesFor,
+} from "./fixture";
 
 export type {
   AboutInfo,
@@ -18,6 +28,9 @@ export type {
   ExportPathResult,
   ExportResult,
   ExportTableRequest,
+  ImportFile,
+  ImportRequest,
+  ImportResult,
   OutputStatus,
   SaveProfileInput,
   SaveResultItem,
@@ -35,6 +48,7 @@ export type {
   ColumnOp,
   DriverInfo,
   Field,
+  ImportError,
   QueryBatch,
   QueryResult,
   RowEdit,
@@ -153,8 +167,29 @@ const postgres: DriverInfo = {
   ],
 };
 
+const mysqlProfile: Profile = {
+  id: MYSQL_PROFILE_ID,
+  name: MYSQL_PROFILE_NAME,
+  driverId: "mysql",
+  params: { host: "localhost", port: "3306", user: "shop", database: "shop" },
+  color: "orange",
+  createdAt: "2026-01-15T12:00:00.000Z",
+  updatedAt: "2026-01-15T12:00:00.000Z",
+};
+
+const mysql: DriverInfo = {
+  id: "mysql",
+  displayName: "MySQL",
+  columnTypes: null,
+  importFormats: ["sql"],
+  connectionSpec: [],
+};
+
+/** Only import shots see the MySQL profile, so other pictures stay unchanged. */
+const withMysql = isImportShot(shotById(new URLSearchParams(window.location.search).get("shot") ?? ""));
+
 const connectionsState: ConnectionsState = {
-  profiles: [profile],
+  profiles: withMysql ? [profile, mysqlProfile] : [profile],
   pinnedIds: [],
   recentIds: [],
 };
@@ -194,13 +229,14 @@ export const ColumnWidthsService = service({
 
 export const ConnectionsService = service({
   List: () => ok(connectionsState),
-  ConnectedIDs: () => ok([PROFILE_ID]),
-  Databases: () => ok([...fixture.databases]),
+  ConnectedIDs: () => ok(withMysql ? [PROFILE_ID, MYSQL_PROFILE_ID] : [PROFILE_ID]),
+  Databases: (id: string) =>
+    ok(id === MYSQL_PROFILE_ID ? [...MYSQL_DATABASES] : [...fixture.databases]),
   TouchRecent: () => ok(undefined),
 });
 
 export const DriversService = service({
-  List: () => ok([postgres]),
+  List: () => ok(withMysql ? [postgres, mysql] : [postgres]),
 });
 
 export const ExportService = service({});
