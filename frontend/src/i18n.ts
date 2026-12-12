@@ -5,6 +5,7 @@ export const LOCALE_OPTIONS = [
   { id: "en", name: "English" },
   { id: "zh-CN", name: "简体中文" },
   { id: "ja", name: "日本語" },
+  { id: "es", name: "Español" },
 ] as const;
 
 export type AppLocale = (typeof LOCALE_OPTIONS)[number]["id"];
