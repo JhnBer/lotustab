@@ -69,6 +69,7 @@ func main() {
 	widths := app.NewColumnWidthsService(columnWidths)
 	windows := app.NewWindowsService()
 	about := app.NewAboutService(currentVersion, true)
+	system := app.NewSystemService()
 
 	// Wails applies the app-level MarshalError only to its own calls, not to services.
 	serviceOptions := application.ServiceOptions{MarshalError: app.MarshalError}
@@ -85,6 +86,7 @@ func main() {
 			application.NewServiceWithOptions(widths, serviceOptions),
 			application.NewServiceWithOptions(windows, serviceOptions),
 			application.NewServiceWithOptions(about, serviceOptions),
+			application.NewServiceWithOptions(system, serviceOptions),
 		},
 		Assets: application.AssetOptions{
 			Handler: application.AssetFileServerFS(assets),

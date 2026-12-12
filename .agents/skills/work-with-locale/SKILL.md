@@ -8,7 +8,7 @@ description: >-
 
 # Work with locale
 
-English (`en`) is the source catalog and the fallback. The other shipped catalogs are the remaining files in `frontend/src/locales/`. The app does not follow the OS language. The default locale is English.
+English (`en`) is the source catalog and the fallback. The other shipped catalogs are the remaining files in `frontend/src/locales/`. The app does not switch to the OS language by itself. The default locale is English. On launch the main window reads the OS UI languages (`internal/syslocale` via `SystemService.PreferredLocales`), picks the first one LotusTab ships with `matchLocale` in `frontend/src/i18n.ts`, and, if the UI uses another locale, shows a toast (`localePrompt.*`) in the current and the suggested language, with a button that switches to the suggested one. It stays until closed and is shown once per matched locale (`lotustab.localePromptedFor`), so a newly added language is offered again after an update.
 
 A missing key resolves to the English string, not to the raw key (`fallbackLocale: "en"` in `frontend/src/i18n.ts`). Catalogs must still contain the same key set. `TestLocaleCatalogsMatchDriverKeys` fails when they diverge or when a driver `LabelKey` is absent from `en.json`.
 

@@ -25,6 +25,7 @@ import { useBlockHistoryBackspace } from "@/composables/useBlockHistoryBackspace
 import { useConnectionTint } from "@/composables/useConnectionTint";
 import { useExportData } from "@/composables/useExportData";
 import { useImportData } from "@/composables/useImportData";
+import { suggestSystemLocale } from "@/composables/useSystemLocaleHint";
 import { useTitleBarHeight } from "@/composables/useTitleBarHeight";
 import { useWorkspaceShortcuts } from "@/composables/useWorkspaceShortcuts";
 import HostKeyDialog from "@/features/connections/HostKeyDialog.vue";
@@ -78,6 +79,16 @@ function restoreHandoff(raw: string | null | undefined): boolean {
   }
 }
 
+let localeHintShown = false;
+
+function bindMainWindow() {
+  updates.bindMainWindow();
+  if (!localeHintShown) {
+    localeHintShown = true;
+    void suggestSystemLocale();
+  }
+}
+
 onMounted(async () => {
   const shot = import.meta.env.VITE_SHOTS === "1" && new URLSearchParams(location.search).has("shot");
   await updates.loadInfo();
@@ -126,10 +137,10 @@ onMounted(async () => {
       });
       return;
     }
-    updates.bindMainWindow();
+    bindMainWindow();
   } catch {
     // Main window / non-Wails preview.
-    updates.bindMainWindow();
+    bindMainWindow();
   }
   if (route.path === "/value") {
     return;

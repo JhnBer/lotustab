@@ -457,5 +457,9 @@
     "kindImport": "Importación",
     "kindExport": "Exportación",
     "statementsOf": "{n} sentencias · {bytes} de {total}"
+  },
+  "localePrompt": {
+    "message": "¿Tu idioma es {language}? Si es así, puedes seleccionarlo en Ajustes.",
+    "try": "Probar {language}"
   }
 }

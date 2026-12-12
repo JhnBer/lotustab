@@ -8,6 +8,7 @@ import * as DriversService from "./driversservice.js";
 import * as ExportService from "./exportservice.js";
 import * as ImportService from "./importservice.js";
 import * as QueryService from "./queryservice.js";
+import * as SystemService from "./systemservice.js";
 import * as WindowsService from "./windowsservice.js";
 export {
     AboutService,
@@ -17,6 +18,7 @@ export {
     ExportService,
     ImportService,
     QueryService,
+    SystemService,
     WindowsService
 };
 

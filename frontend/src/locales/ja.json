@@ -457,5 +457,9 @@
     "kindImport": "インポート",
     "kindExport": "エクスポート",
     "statementsOf": "{n} ステートメント · {bytes} / {total}"
+  },
+  "localePrompt": {
+    "message": "お使いの言語は{language}ですか？その場合は設定で選択できます。",
+    "try": "{language}を試す"
   }
 }

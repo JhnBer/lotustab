@@ -10,6 +10,7 @@ export {
   AboutService,
   ColumnWidthsService,
   DriversService,
+  SystemService,
   WindowsService,
 } from "../../bindings/lotustab/internal/app";
 

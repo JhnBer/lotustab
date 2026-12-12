@@ -457,5 +457,9 @@
     "kindImport": "Import",
     "kindExport": "Export",
     "statementsOf": "{n} statements · {bytes} of {total}"
+  },
+  "localePrompt": {
+    "message": "Is your language {language}? If so, you can select it in Settings.",
+    "try": "Try {language}"
   }
 }

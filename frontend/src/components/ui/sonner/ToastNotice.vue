@@ -10,6 +10,7 @@ import {
   TriangleAlertIcon,
   XIcon,
 } from '@lucide/vue'
+import { Button } from '@/components/ui/button'
 import { writeClipboard } from '@/composables/useClipboardText'
 
 const props = withDefaults(defineProps<{
@@ -20,10 +21,16 @@ const props = withDefaults(defineProps<{
   copyText?: string
   actionLabel?: string
   onAction?: (event: MouseEvent) => void
+  /** link: underlined text (default). button: a regular outline button. */
+  actionStyle?: 'link' | 'button'
+  /** Cut the text at three lines (default). Off for short notices that must be read in full. */
+  clamp?: boolean
   onCloseToast?: () => void
 }>(), {
   tone: 'default',
   showClose: true,
+  actionStyle: 'link',
+  clamp: true,
 })
 
 const { t } = useI18n()
@@ -68,11 +75,22 @@ function onActionClick(event: MouseEvent) {
       :class="tone === 'loading' ? 'animate-spin' : ''"
     />
     <div class="min-w-0 flex-1">
-      <p class="line-clamp-3 break-words text-[13px] leading-5 whitespace-pre-wrap" :title="fullText">
+      <p class="break-words text-[13px] leading-5 whitespace-pre-wrap" :class="clamp ? 'line-clamp-3' : undefined" :title="fullText">
         <span class="font-medium">{{ message }}</span><template v-if="description"><span class="block font-normal">{{ description }}</span></template>
       </p>
+      <Button
+        v-if="actionLabel && actionStyle === 'button'"
+        type="button"
+        variant="outline"
+        size="sm"
+        class="mt-2"
+        @pointerdown.stop
+        @click="onActionClick"
+      >
+        {{ actionLabel }}
+      </Button>
       <button
-        v-if="actionLabel"
+        v-else-if="actionLabel"
         type="button"
         class="mt-1 block text-left text-xs font-medium underline-offset-2 hover:underline"
         @pointerdown.stop

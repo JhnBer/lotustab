@@ -13,6 +13,10 @@ type ToastTone = "default" | "success" | "info" | "warning" | "error" | "loading
 export type ToastOptions = ExternalToast & {
   /** Renders a Copy button under Close. Omitted from the toast when false or unset. */
   copy?: boolean;
+  /** How the action renders: underlined text (default) or a regular button. */
+  actionStyle?: "link" | "button";
+  /** Cut the text at three lines (default true). */
+  clamp?: boolean;
 };
 
 function plain(value: unknown): string | undefined {
@@ -56,7 +60,7 @@ function withNativeCopy(message: ToastTitle, options?: ToastOptions): ExternalTo
   if (!options) {
     return undefined;
   }
-  const { copy, ...rest } = options;
+  const { copy, actionStyle: _actionStyle, clamp: _clamp, ...rest } = options;
   if (!copy) {
     return rest;
   }
@@ -77,7 +81,7 @@ function withNativeCopy(message: ToastTitle, options?: ToastOptions): ExternalTo
 }
 
 function show(kind: ToastKind, message: ToastTitle, options?: ToastOptions) {
-  const { copy, ...rest } = options ?? {};
+  const { copy, actionStyle, clamp, ...rest } = options ?? {};
   const title = plain(message);
   const action = stringAction(rest.action);
   const descriptionIsCustom = rest.description != null && plain(rest.description) === undefined;
@@ -110,6 +114,8 @@ function show(kind: ToastKind, message: ToastTitle, options?: ToastOptions) {
       copyText,
       actionLabel: action?.label,
       onAction: action?.onClick,
+      actionStyle,
+      clamp,
     },
   } as ExternalToast);
 }

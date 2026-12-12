@@ -457,5 +457,9 @@
     "kindImport": "导入",
     "kindExport": "导出",
     "statementsOf": "{n} 条语句 · {bytes} / {total}"
+  },
+  "localePrompt": {
+    "message": "您的语言是{language}吗？如果是，可以在设置中选择。",
+    "try": "试用{language}"
   }
 }
