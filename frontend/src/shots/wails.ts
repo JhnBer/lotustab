@@ -266,6 +266,11 @@ export const QueryService = service({
   },
 });
 
+// No OS languages: the language hint toast must not appear in shots.
+export const SystemService = service({
+  PreferredLocales: () => ok([] as string[]),
+});
+
 export const WindowsService = service({
   TitleBarHeight: () => ok(0),
   TakeHandoff: () => ok(""),
