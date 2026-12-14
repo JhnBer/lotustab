@@ -166,4 +166,8 @@ When a step fails, the error names the step and the path of a screenshot taken a
 pnpm --dir frontend compose
 ```
 
-Open <http://localhost:9334>. Pick a folder of generated shots and a language and theme for each side, select the area, set the split angle, then download or copy the PNG. In animation mode, add slides, set how long each one holds and how it wipes into the next, then download an mp4 (needs `ffmpeg`). The page lives in [`frontend/scripts/compose/`](../frontend/scripts/compose/) and is not part of the app build.
+Open <http://localhost:9334>. Pick a folder of generated shots and a language and theme for each side, select the area, set the split angle, then download or copy the PNG. The page lives in [`frontend/scripts/compose/`](../frontend/scripts/compose/) and is not part of the app build.
+
+In animation mode, add slides, set how long each one holds and how it wipes into the next, then download an mp4 (needs `ffmpeg`). A slide is a screenshot or a video: folders under `video/` are the generated recordings. A video slide plays from Start to End (empty: to the end), then holds its last frame. **Split** shows a second language or theme on the same slide, cut along the split angle, like the picture mode.
+
+The camera pans and zooms the crop over time. With no keys, the crop stays where it is. **+ Camera key** (or `K`) stores the current crop at the playhead; after the first key, dragging the crop adds or updates a key at the playhead. The lane under the player shows the slides, the zoom curve, and the keys: click to move the playhead, drag a ◆ to move a key. **To next key** sets how the camera moves from the key at or before the playhead to the next one (`hold` jumps). `Space` plays, `←`/`→` step one frame. The output keeps the size of the first key (or the crop), so set **Output width**, for example 1080.

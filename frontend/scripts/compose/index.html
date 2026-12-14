@@ -36,6 +36,15 @@
   .slide input[type=number] { width: 64px; }
   .slide button, #addSlide { width: auto; margin: 0; }
   #addSlide { align-self: flex-start; flex-shrink: 0; }
+  .slide .sep { width: 100%; height: 0; }
+  .slide .kind { color: #f472b6; font-size: 11px; }
+  #camera { flex-direction: column; gap: 6px; }
+  #lane { width: 100%; height: 84px; cursor: pointer; display: block; max-height: none; }
+  .camera-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .camera-bar button { width: auto; margin: 0; }
+  .camera-bar label { margin: 0; gap: 4px; color: #999; }
+  .camera-bar select { width: auto; }
+  #cameraInfo { color: #999; }
 </style>
 </head>
 <body>
@@ -72,6 +81,7 @@
         <option value="0.8">4:5</option>
         <option value="1.7777777778">16:9</option>
         <option value="1.91">1.91:1</option>
+        <option value="1.6">16:10</option>
         <option value="free">free</option>
       </select>
     </label>
@@ -101,6 +111,18 @@
   <h2 id="size">Result</h2>
   <div class="stage"><canvas id="result"></canvas></div>
   <div class="animation-only player"><button id="play">Play</button><input id="scrub" type="range" min="0" step="0.01" value="0"></div>
+  <div id="camera" class="animation-only">
+    <canvas id="lane" title="Click to move the playhead. Drag a ◆ to move a camera key."></canvas>
+    <div class="camera-bar">
+      <button id="keyPrev" title="Previous camera key">◀◆</button>
+      <button id="keyAdd" title="Camera key at the playhead with the current crop">+ Camera key</button>
+      <button id="keyNext" title="Next camera key">◆▶</button>
+      <label>To next key <select id="keyEasing"></select></label>
+      <button id="keyDelete">Delete key</button>
+      <button id="keyClear">Clear camera</button>
+      <span id="cameraInfo"></span>
+    </div>
+  </div>
   <div id="timeline" class="animation-only"><div id="slides" style="display:contents"></div><button id="addSlide">+ Add slide</button></div>
 </section>
 
@@ -116,6 +138,8 @@ let shots = {};
 let images = null; // [A, B]
 let crop = saved.crop || null; // in screenshot pixels
 let loadId = 0;
+
+const isVideoFolder = (folder) => folder.startsWith("video/");
 
 function setOptions(select, values, wanted) {
   select.replaceChildren(...values.map((v) => new Option(v, v)));
@@ -142,7 +166,8 @@ async function reload() {
   const id = ++loadId;
   try {
     const next = await Promise.all([loadImage("A"), loadImage("B")]);
-    if (id !== loadId) return;
+    // In animation mode the slides own the picture and the crop (see useFirstSlideAsSource).
+    if (id !== loadId || animating()) return;
     images = next;
     source.width = images[0].naturalWidth;
     source.height = images[0].naturalHeight;
@@ -182,8 +207,8 @@ function drawSplit(ctx, area, dest, pair = images, position = Number($("position
   const L = (dest.w + dest.h) * 2;
   const at = (along, out) => [p.x + d.x * along + n.x * out, p.y + d.y * along + n.y * out];
   const draw = (img) => {
-    const sx = img.naturalWidth / source.width;
-    const sy = img.naturalHeight / source.height;
+    const sx = mediaWidth(img) / source.width;
+    const sy = mediaHeight(img) / source.height;
     ctx.drawImage(img, area.x * sx, area.y * sy, area.w * sx, area.h * sy, dest.x, dest.y, dest.w, dest.h);
   };
 
@@ -214,7 +239,14 @@ function drawSplit(ctx, area, dest, pair = images, position = Number($("position
   ctx.restore();
 }
 
+const mediaWidth = (m) => m.naturalWidth || m.videoWidth || m.width;
+const mediaHeight = (m) => m.naturalHeight || m.videoHeight || m.height;
+
 function render() {
+  if (animating()) {
+    drawAnimation();
+    return;
+  }
   if (!images) return;
   const width = Math.min(4000, Number($("width").value) || Math.round(crop.w));
   result.width = Math.max(1, width);
@@ -239,6 +271,10 @@ function render() {
   ctx.fillStyle = "#f472b6";
   for (const [x, y] of corners()) ctx.fillRect(x - 5 * px, y - 5 * px, 10 * px, 10 * px);
 
+  saveState();
+}
+
+function saveState() {
   $("angleValue").textContent = $("angle").value + "°";
   const state = Object.fromEntries(fields.map((f) => [f, $(f).value]));
   localStorage.setItem(STORE, JSON.stringify({ ...state, crop }));
@@ -299,6 +335,7 @@ source.addEventListener("pointermove", (e) => {
     if (w < 20 || h < 20) return;
     crop = { x: right ? a.x : a.x - w, y: down ? a.y : a.y - h, w, h };
   }
+  if (animating()) cropEdited();
   render();
 });
 source.addEventListener("pointerup", () => { drag = null; });
@@ -326,7 +363,12 @@ $("folder").addEventListener("change", () => {
 });
 for (const id of ["localeA", "themeA", "localeB", "themeB"]) $(id).addEventListener("change", reload);
 for (const id of ["angle", "position", "line", "width"]) $(id).addEventListener("input", render);
-$("ratio").addEventListener("change", () => { if (images) { resetCrop(); render(); } });
+$("ratio").addEventListener("change", () => {
+  if (!images) return;
+  resetCrop();
+  if (animating()) ratioChanged();
+  render();
+});
 $("full").addEventListener("click", () => { if (images) { resetCrop(); render(); } });
 $("swap").addEventListener("click", () => {
   for (const key of ["locale", "theme"]) {
@@ -356,7 +398,8 @@ $("copy").addEventListener("click", async () => {
 
 async function init() {
   shots = await (await fetch("/api/shots")).json();
-  const folders = Object.keys(shots).sort();
+  // Picture mode splits stills; videos are for animation slides.
+  const folders = Object.keys(shots).filter((folder) => !isVideoFolder(folder)).sort();
   if (!folders.length) {
     $("status").textContent = "No screenshots yet. Run: pnpm --dir frontend shots:locales";
     return;
