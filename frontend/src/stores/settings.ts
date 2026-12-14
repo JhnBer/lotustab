@@ -43,6 +43,7 @@ const CUSTOM_ROW_DELIMITER_KEY = "lotustab.customRowDelimiter";
 const SIDE_VIEW_MIN_TEXT_LENGTH_KEY = "lotustab.sideViewMinTextLength";
 const APPLY_SIDE_VIEW_LENGTH_TO_JSON_KEY = "lotustab.applySideViewLengthToJson";
 const AUTO_INSTALL_KEY = "lotustab.autoInstallUpdates";
+const USAGE_STATS_KEY = "lotustab.sendUsageStats";
 const LAST_CHECK_AT_KEY = "lotustab.lastUpdateCheckAt";
 const LAST_CHECK_SOURCE_KEY = "lotustab.lastUpdateCheckSource";
 const SETTINGS_CHANGED = "settings:changed";
@@ -137,6 +138,10 @@ function readAutoInstallUpdates(): boolean {
   return localStorage.getItem(AUTO_INSTALL_KEY) === "true";
 }
 
+function readSendUsageStats(): boolean {
+  return localStorage.getItem(USAGE_STATS_KEY) !== "false";
+}
+
 function readLastUpdateCheckAt(): string | null {
   const v = localStorage.getItem(LAST_CHECK_AT_KEY);
   return v && !Number.isNaN(Date.parse(v)) ? v : null;
@@ -163,6 +168,7 @@ type SettingsPayload = {
   sideViewMinTextLength: number;
   applySideViewLengthToJson: boolean;
   autoInstallUpdates: boolean;
+  sendUsageStats: boolean;
   lastUpdateCheckAt: string | null;
   lastUpdateCheckSource: UpdateCheckSource | null;
   locale: AppLocale;
@@ -184,6 +190,7 @@ export const useSettingsStore = defineStore("settings", () => {
   const sideViewMinTextLength = ref(readSideViewMinTextLength());
   const applySideViewLengthToJson = ref(readApplySideViewLengthToJson());
   const autoInstallUpdates = ref(readAutoInstallUpdates());
+  const sendUsageStats = ref(readSendUsageStats());
   const lastUpdateCheckAt = ref<string | null>(readLastUpdateCheckAt());
   const lastUpdateCheckSource = ref<UpdateCheckSource | null>(readLastUpdateCheckSource());
   const locale = ref<AppLocale>(readStoredLocale());
@@ -205,6 +212,7 @@ export const useSettingsStore = defineStore("settings", () => {
       sideViewMinTextLength: sideViewMinTextLength.value,
       applySideViewLengthToJson: applySideViewLengthToJson.value,
       autoInstallUpdates: autoInstallUpdates.value,
+      sendUsageStats: sendUsageStats.value,
       lastUpdateCheckAt: lastUpdateCheckAt.value,
       lastUpdateCheckSource: lastUpdateCheckSource.value,
       locale: locale.value,
@@ -227,6 +235,7 @@ export const useSettingsStore = defineStore("settings", () => {
     localStorage.setItem(SIDE_VIEW_MIN_TEXT_LENGTH_KEY, String(sideViewMinTextLength.value));
     localStorage.setItem(APPLY_SIDE_VIEW_LENGTH_TO_JSON_KEY, String(applySideViewLengthToJson.value));
     localStorage.setItem(AUTO_INSTALL_KEY, String(autoInstallUpdates.value));
+    localStorage.setItem(USAGE_STATS_KEY, String(sendUsageStats.value));
     localStorage.setItem(LOCALE_STORAGE_KEY, locale.value);
     if (lastUpdateCheckAt.value) {
       localStorage.setItem(LAST_CHECK_AT_KEY, lastUpdateCheckAt.value);
@@ -283,6 +292,8 @@ export const useSettingsStore = defineStore("settings", () => {
           ? next.applySideViewLengthToJson
           : applySideViewLengthToJson.value,
       autoInstallUpdates: Boolean(next.autoInstallUpdates),
+      sendUsageStats:
+        typeof next.sendUsageStats === "boolean" ? next.sendUsageStats : sendUsageStats.value,
       lastUpdateCheckAt:
         typeof next.lastUpdateCheckAt === "string" && !Number.isNaN(Date.parse(next.lastUpdateCheckAt))
           ? next.lastUpdateCheckAt
@@ -346,6 +357,7 @@ export const useSettingsStore = defineStore("settings", () => {
       sideViewMinTextLength.value === minTextLength &&
       applySideViewLengthToJson.value === applyLengthToJson &&
       autoInstallUpdates.value === next.autoInstallUpdates &&
+      sendUsageStats.value === next.sendUsageStats &&
       lastUpdateCheckAt.value === next.lastUpdateCheckAt &&
       lastUpdateCheckSource.value === next.lastUpdateCheckSource &&
       locale.value === next.locale
@@ -367,6 +379,7 @@ export const useSettingsStore = defineStore("settings", () => {
     sideViewMinTextLength.value = minTextLength;
     applySideViewLengthToJson.value = applyLengthToJson;
     autoInstallUpdates.value = next.autoInstallUpdates;
+    sendUsageStats.value = next.sendUsageStats;
     lastUpdateCheckAt.value = next.lastUpdateCheckAt;
     lastUpdateCheckSource.value = next.lastUpdateCheckSource;
     locale.value = next.locale;
@@ -493,6 +506,14 @@ export const useSettingsStore = defineStore("settings", () => {
     commit();
   }
 
+  function setSendUsageStats(on: boolean) {
+    if (sendUsageStats.value === on) {
+      return;
+    }
+    sendUsageStats.value = on;
+    commit();
+  }
+
   function setLocale(next: AppLocale) {
     if (locale.value === next) {
       return;
@@ -531,6 +552,7 @@ export const useSettingsStore = defineStore("settings", () => {
     sideViewMinTextLength,
     applySideViewLengthToJson,
     autoInstallUpdates,
+    sendUsageStats,
     lastUpdateCheckAt,
     lastUpdateCheckSource,
     locale,
@@ -549,6 +571,7 @@ export const useSettingsStore = defineStore("settings", () => {
     setSideViewMinTextLength,
     setApplySideViewLengthToJson,
     setAutoInstallUpdates,
+    setSendUsageStats,
     recordUpdateCheck,
     setLocale,
   };

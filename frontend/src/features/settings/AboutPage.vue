@@ -1,8 +1,14 @@
 <script setup lang="ts">
-import { computed, onMounted } from "vue";
+import { computed, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { Browser } from "@wailsio/runtime";
+import { ChevronRight } from "@lucide/vue";
 import { Button } from "@/components/ui/button";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible";
 import {
   Item,
   ItemContent,
@@ -27,6 +33,9 @@ const settings = useSettingsStore();
 const { t } = useI18n();
 const updates = useUpdatesStore();
 
+const usageStatsItems = ["installId", "appVersion", "os", "language", "drivers"] as const;
+const usageStatsOpen = ref(false);
+
 const versionLine = computed(() => {
   const { version, goos, goarch } = updates.info;
   if (!version || !goos || !goarch) {
@@ -48,6 +57,10 @@ onMounted(() => {
 
 function onAutoInstall(value: unknown) {
   settings.setAutoInstallUpdates(Boolean(value));
+}
+
+function onUsageStats(value: unknown) {
+  settings.setSendUsageStats(Boolean(value));
 }
 
 function openExternal(url: string) {
@@ -190,6 +203,41 @@ function formatSize(bytes: number): string {
           {{ t('about.restartNow') }}
         </Button>
       </ItemFooter>
+    </Item>
+
+    <Item variant="outline" class="min-w-0">
+      <ItemContent class="w-full min-w-0">
+        <div class="flex items-center justify-between gap-4">
+          <Label for="about-usage-stats">{{ t('about.usageStats') }}</Label>
+          <Switch
+            id="about-usage-stats"
+            :model-value="settings.sendUsageStats"
+            @update:model-value="onUsageStats"
+          />
+        </div>
+        <Collapsible v-model:open="usageStatsOpen" class="mt-1">
+          <CollapsibleTrigger
+            class="text-muted-foreground hover:text-foreground flex items-center gap-1 text-xs"
+          >
+            <ChevronRight
+              class="size-3 shrink-0 transition-transform"
+              :class="usageStatsOpen ? 'rotate-90' : ''"
+            />
+            {{ t('about.usageStatsDetails.toggle') }}
+          </CollapsibleTrigger>
+          <CollapsibleContent>
+            <div class="text-muted-foreground mt-2 flex flex-col gap-1.5 pl-4 text-xs">
+              <p>{{ t('about.usageStatsDetails.once') }}</p>
+              <ul class="list-disc space-y-0.5 pl-4">
+                <li v-for="item in usageStatsItems" :key="item">
+                  {{ t(`about.usageStatsDetails.${item}`) }}
+                </li>
+              </ul>
+              <p>{{ t('about.usageStatsDetails.never') }}</p>
+            </div>
+          </CollapsibleContent>
+        </Collapsible>
+      </ItemContent>
     </Item>
   </section>
   </div>

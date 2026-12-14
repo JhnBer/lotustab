@@ -214,6 +214,17 @@
     "failed": "更新に失敗しました",
     "autoInstall": "更新を自動でインストール",
     "autoInstallHelp": "1時間ごとに確認し、バックグラウンドでダウンロードします。更新は次回アプリ起動時に適用されます。",
+    "usageStats": "匿名の利用統計を送信",
+    "usageStatsDetails": {
+      "toggle": "送信される内容",
+      "once": "1日1回:",
+      "installId": "ランダムなインストールID",
+      "appVersion": "アプリのバージョン",
+      "os": "OSとそのバージョン",
+      "language": "表示言語",
+      "drivers": "データベースの種類ごとの接続数",
+      "never": "ホスト、接続名、パスワード、クエリは送信しません。"
+    },
     "installNow": "今すぐインストールして再起動",
     "installLater": "後でインストールして再起動",
     "restartNow": "今すぐ再起動",

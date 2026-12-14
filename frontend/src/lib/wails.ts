@@ -11,6 +11,7 @@ export {
   ColumnWidthsService,
   DriversService,
   SystemService,
+  TelemetryService,
   WindowsService,
 } from "../../bindings/lotustab/internal/app";
 

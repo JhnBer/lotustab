@@ -32,6 +32,7 @@ import HostKeyDialog from "@/features/connections/HostKeyDialog.vue";
 import ExportDataDialog from "@/features/export/ExportDataDialog.vue";
 import ImportDataDialog from "@/features/import/ImportDataDialog.vue";
 import { errorMessage } from "@/lib/errors";
+import { startUsageStats } from "@/lib/usageStats";
 import { WindowsService } from "@/lib/wails";
 import { useConnectionsStore } from "@/stores/connections";
 import { useQueryStore, type WorkspaceSnapshot } from "@/stores/query";
@@ -83,6 +84,7 @@ let localeHintShown = false;
 
 function bindMainWindow() {
   updates.bindMainWindow();
+  startUsageStats();
   if (!localeHintShown) {
     localeHintShown = true;
     void suggestSystemLocale();

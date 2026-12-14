@@ -16,6 +16,7 @@ import (
 	"lotustab/internal/drivers"
 	"lotustab/internal/secrets"
 	"lotustab/internal/storage"
+	"lotustab/internal/telemetry"
 	"lotustab/internal/tunnel"
 )
 
@@ -70,6 +71,7 @@ func main() {
 	windows := app.NewWindowsService()
 	about := app.NewAboutService(currentVersion, true)
 	system := app.NewSystemService()
+	telemetrySvc := app.NewTelemetryService(currentVersion, store, newTelemetryReporter(configDir))
 
 	// Wails applies the app-level MarshalError only to its own calls, not to services.
 	serviceOptions := application.ServiceOptions{MarshalError: app.MarshalError}
@@ -87,6 +89,7 @@ func main() {
 			application.NewServiceWithOptions(windows, serviceOptions),
 			application.NewServiceWithOptions(about, serviceOptions),
 			application.NewServiceWithOptions(system, serviceOptions),
+			application.NewServiceWithOptions(telemetrySvc, serviceOptions),
 		},
 		Assets: application.AssetOptions{
 			Handler: application.AssetFileServerFS(assets),
@@ -102,6 +105,19 @@ func main() {
 	if err := appl.Run(); err != nil {
 		log.Fatal(err)
 	}
+}
+
+// newTelemetryReporter returns nil in development builds, so they send nothing.
+// LOTUSTAB_TELEMETRY_URL points any build at another endpoint, e.g. a local site.
+func newTelemetryReporter(configDir string) *telemetry.Reporter {
+	endpoint := os.Getenv("LOTUSTAB_TELEMETRY_URL")
+	if endpoint == "" {
+		if currentVersion == "dev" {
+			return nil
+		}
+		endpoint = telemetry.DefaultEndpoint
+	}
+	return telemetry.NewReporter(filepath.Join(configDir, "lotustab", "telemetry.json"), endpoint)
 }
 
 func applyAppMenu(appl *application.App, imports *app.ImportService) {

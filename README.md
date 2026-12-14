@@ -54,3 +54,7 @@ Build, the local PostgreSQL, and the seed are described in [docs/development.md]
 If a translation key is missing, the UI uses English.
 
 Request a language in a GitHub issue, or open a pull request that adds one. Instructions are in [docs/languages.md](docs/languages.md).
+
+## Usage statistics
+
+Builds send usage statistics to the project website, [lotustab.com](https://lotustab.com). I'm curious how many people use my project :D This data is not shared with anyone.

@@ -214,6 +214,17 @@
     "failed": "No se pudo actualizar",
     "autoInstall": "Instalar actualizaciones automáticamente",
     "autoInstallHelp": "Busca actualizaciones cada hora y las descarga en segundo plano. La actualización se aplica la próxima vez que inicies la aplicación.",
+    "usageStats": "Enviar estadísticas de uso anónimas",
+    "usageStatsDetails": {
+      "toggle": "Qué se envía",
+      "once": "Una vez al día:",
+      "installId": "ID de instalación aleatorio",
+      "appVersion": "Versión de la aplicación",
+      "os": "Sistema operativo y su versión",
+      "language": "Idioma de la interfaz",
+      "drivers": "Número de conexiones por tipo de base de datos",
+      "never": "Nunca se envían: hosts, nombres de conexiones, contraseñas ni consultas."
+    },
     "installNow": "Instalar y reiniciar ahora",
     "installLater": "Instalar y reiniciar más tarde",
     "restartNow": "Reiniciar ahora",

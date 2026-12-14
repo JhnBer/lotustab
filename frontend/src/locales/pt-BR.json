@@ -214,6 +214,17 @@
     "failed": "Falha na atualização",
     "autoInstall": "Instalar atualizações automaticamente",
     "autoInstallHelp": "Verifica a cada hora e baixa em segundo plano. A atualização é aplicada na próxima vez que o app for iniciado.",
+    "usageStats": "Enviar estatísticas de uso anônimas",
+    "usageStatsDetails": {
+      "toggle": "O que é enviado",
+      "once": "Uma vez por dia:",
+      "installId": "ID de instalação aleatório",
+      "appVersion": "Versão do app",
+      "os": "Sistema operacional e sua versão",
+      "language": "Idioma da interface",
+      "drivers": "Número de conexões por tipo de banco de dados",
+      "never": "Nunca são enviados: hosts, nomes de conexões, senhas ou consultas."
+    },
     "installNow": "Instalar e reiniciar agora",
     "installLater": "Instalar e reiniciar mais tarde",
     "restartNow": "Reiniciar agora",

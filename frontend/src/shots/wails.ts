@@ -399,6 +399,10 @@ export const SystemService = service({
   PreferredLocales: () => ok([] as string[]),
 });
 
+export const TelemetryService = service({
+  Report: (_locale: string) => ok(undefined),
+});
+
 export const WindowsService = service({
   TitleBarHeight: () => ok(0),
   TakeHandoff: () => ok(""),

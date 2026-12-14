@@ -214,6 +214,17 @@
     "failed": "更新失败",
     "autoInstall": "自动安装更新",
     "autoInstallHelp": "每小时检查并在后台下载。更新在下次启动应用时生效。",
+    "usageStats": "发送匿名使用统计",
+    "usageStatsDetails": {
+      "toggle": "发送的内容",
+      "once": "每天一次：",
+      "installId": "随机安装 ID",
+      "appVersion": "应用版本",
+      "os": "操作系统及其版本",
+      "language": "界面语言",
+      "drivers": "每种数据库类型的连接数",
+      "never": "绝不发送：主机、连接名称、密码或查询。"
+    },
     "installNow": "立即安装并重启",
     "installLater": "稍后安装并重启",
     "restartNow": "立即重启",

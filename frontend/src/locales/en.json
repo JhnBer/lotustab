@@ -214,6 +214,17 @@
     "failed": "Update failed",
     "autoInstall": "Install updates automatically",
     "autoInstallHelp": "Checks hourly and downloads in the background. The update applies the next time the app starts.",
+    "usageStats": "Send anonymous usage statistics",
+    "usageStatsDetails": {
+      "toggle": "What is sent",
+      "once": "Once a day:",
+      "installId": "Random install ID",
+      "appVersion": "App version",
+      "os": "OS and its version",
+      "language": "Interface language",
+      "drivers": "Number of connections per database type",
+      "never": "Never sent: hosts, connection names, passwords, queries."
+    },
     "installNow": "Install and restart immediately",
     "installLater": "Install and restart later",
     "restartNow": "Restart now",
