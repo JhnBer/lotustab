@@ -31,6 +31,7 @@ export type ShotCall = {
 
 export const catalog: Shot[] = [
   { id: "settings", menu: "settings" },
+  { id: "connections", menu: "connections" },
   { id: "table", open: { table: "public.products" } },
   { id: "export", open: { dialog: "export-data" } },
   { id: "import", open: { dialog: "import-data", state: "form" } },

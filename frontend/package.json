@@ -11,7 +11,9 @@
     "locales": "node scripts/locale-coverage.mjs",
     "compose": "node scripts/compose/server.mjs",
     "shots": "node scripts/shots.mjs",
-    "shots:locales": "node scripts/shots.mjs --all-locales"
+    "shots:locales": "node scripts/shots.mjs --all-locales",
+    "videos": "node scripts/videos.mjs",
+    "videos:locales": "node scripts/videos.mjs --all-locales"
   },
   "dependencies": {
     "@codemirror/autocomplete": "^6.18.6",

@@ -2,7 +2,7 @@ import type { ImportFile, ImportResult } from "@/lib/wails";
 import type { ImportShotState } from "@/shots/catalog";
 
 /** Made-up file and statements: these pictures are published. */
-const FILE: ImportFile = {
+export const IMPORT_FILE: ImportFile = {
   path: "~/Backups/shop_20261211.sql.gz",
   name: "shop_20261211.sql.gz",
   size: 48_712_396,
@@ -14,7 +14,7 @@ const RUNNING = {
     statements: 18_342,
     failed: 0,
     bytes: 21_004_288,
-    totalBytes: FILE.size,
+    totalBytes: IMPORT_FILE.size,
     statement:
       "INSERT INTO `order_items` (`id`, `order_id`, `product_id`, `quantity`, `price`) VALUES\n" +
       "(184201, 61377, 412, 2, 19.90),\n(184202, 61377, 87, 1, 249.00),\n(184203, 61378, 1290, 4, 7.50),…",
@@ -27,7 +27,7 @@ const ERRORS: ImportResult = {
   failed: 2,
   stopped: false,
   canceled: false,
-  bytes: FILE.size,
+  bytes: IMPORT_FILE.size,
   durationMs: 162_000,
   errors: [
     {
@@ -79,7 +79,7 @@ export async function applyImportShot(
   }
   await waitUntil(dialog.ready, "import dialog did not load databases");
   dialog.setDatabase(database);
-  dialog.setFile(FILE);
+  dialog.setFile(IMPORT_FILE);
   if (state === "running") {
     dialog.showRunning(RUNNING.progress, RUNNING.elapsedMs);
   } else if (state === "errors") {

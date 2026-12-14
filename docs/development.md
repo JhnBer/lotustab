@@ -142,6 +142,24 @@ pnpm --dir frontend shots -- --scenario dialogs --locale en --theme light
 
 An export entry can set `database` and `tables` (`schema.name`). With `tables`, the dialog shows those checkboxes instead of exporting the whole database. `connectionTint: true` turns on colored connection headers for that shot. The settings pages do not tint their own header.
 
+### Videos
+
+Screen recordings of the same Vue UI: a video opens a shot from the catalog, then a player clicks and types through it with a drawn cursor. One mp4 per video, locale, and theme. Needs `ffmpeg`.
+
+```bash
+pnpm --dir frontend videos:locales                                   # everything
+pnpm --dir frontend videos -- --list
+pnpm --dir frontend videos -- --video export --locale en --theme dark
+```
+
+`--scenario`, `--video`, `--locale`, and `--theme` take comma-separated names, as for shots. Videos go to `showcase/videos/generated/<scenario>/<video>/<locale>-<light|dark>.mp4`, 1920×1200 at 30 fps: the window is that size and the page is zoomed 1.2×, so the layout matches the 1600×1000 screenshots.
+
+A file in [`frontend/src/shots/videos/`](../frontend/src/shots/videos/) lists the videos and their steps (types in [`video.ts`](../frontend/src/shots/video.ts)). Steps find elements by id, by ARIA role with an i18n key (`{ role: "button", key: "common.save" }`), or by text that is the same in every language, so one script records all locales. `pick` opens a select and chooses an entry by position or text. A value can be a function of `{ locale, theme }`, for example to switch to another language.
+
+The fake backend for videos is [`frontend/src/shots/videoBackend.ts`](../frontend/src/shots/videoBackend.ts): saving and testing a connection, export and import with progress events. Hosts, users, and files there are made up, because the videos are published. With `video=1` in the URL the mock also lists MySQL and ClickHouse and pins both demo connections.
+
+When a step fails, the error names the step and the path of a screenshot taken at that moment.
+
 ### Combine two screenshots
 
 ```bash

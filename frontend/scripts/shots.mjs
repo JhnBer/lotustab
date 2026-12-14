@@ -1,91 +1,26 @@
-import { spawn } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
 import { asShotCall, isExportShot, shotById } from "../src/shots/catalog.ts";
-
-const frontendRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const repoRoot = path.resolve(frontendRoot, "..");
-const vitePort = 9333;
-const themes = ["light", "dark"];
-const viewport = { width: 1600, height: 1000 };
-const captureScale = 1.2;
-
-function fail(message) {
-  console.error(message);
-  process.exit(1);
-}
-
-function parseArgs(argv) {
-  const out = { list: false, live: false, allLocales: false, scenario: null, locale: null, theme: null };
-  for (let i = 0; i < argv.length; i += 1) {
-    const arg = argv[i];
-    if (arg === "--list") {
-      out.list = true;
-      continue;
-    }
-    if (arg === "--live") {
-      out.live = true;
-      continue;
-    }
-    if (arg === "--all-locales") {
-      out.allLocales = true;
-      continue;
-    }
-    let flag = arg;
-    let inline = null;
-    const eq = arg.indexOf("=");
-    if (arg.startsWith("--") && eq !== -1) {
-      flag = arg.slice(0, eq);
-      inline = arg.slice(eq + 1);
-    }
-    if (flag === "--scenario" || flag === "--locale" || flag === "--theme") {
-      const value = inline ?? argv[i + 1];
-      if (inline == null) {
-        i += 1;
-      }
-      if (value == null || value.startsWith("--") || value.trim() === "") {
-        fail(`${flag} needs a value`);
-      }
-      const items = value.split(",").map((item) => item.trim()).filter((item) => item.length > 0);
-      if (items.length === 0) {
-        fail(`${flag} needs a value`);
-      }
-      out[flag.slice(2)] = items;
-      continue;
-    }
-    fail(`unknown argument ${arg}`);
-  }
-  return out;
-}
-
-function readLocales() {
-  const text = fs.readFileSync(path.join(frontendRoot, "src/i18n.ts"), "utf8");
-  const block = text.match(/export const LOCALE_OPTIONS = \[([\s\S]*?)\] as const/);
-  if (!block) {
-    fail("LOCALE_OPTIONS not found in frontend/src/i18n.ts");
-  }
-  const ids = [...block[1].matchAll(/id:\s*"([^"]+)"/g)].map((match) => match[1]);
-  if (ids.length === 0) {
-    fail("LOCALE_OPTIONS has no locales");
-  }
-  for (const id of ids) {
-    const file = path.join(frontendRoot, "src/locales", `${id}.json`);
-    if (!fs.existsSync(file)) {
-      fail(`locale ${id} has no catalog file`);
-    }
-  }
-  return ids;
-}
+import {
+  captureScale,
+  chooseLocalesAndThemes,
+  command,
+  fail,
+  frontendRoot,
+  importAll,
+  openShot,
+  parseArgs,
+  repoRoot,
+  shotURL,
+  startVite,
+  viewport,
+} from "./shotkit.mjs";
 
 async function loadScenarios() {
   const dir = path.join(frontendRoot, "src/shots/scenarios");
-  const files = fs.readdirSync(dir).filter((name) => name.endsWith(".ts")).sort();
   const scenarios = [];
   const seen = new Set();
-  for (const file of files) {
-    const mod = await import(pathToFileURL(path.join(dir, file)).href);
-    const scenario = mod.scenario;
+  for (const { file, value: scenario } of await importAll(dir, "scenario")) {
     if (!scenario || typeof scenario.id !== "string" || !Array.isArray(scenario.shots)) {
       fail(`${file} must export a scenario with id and shots`);
     }
@@ -166,28 +101,6 @@ function printList(scenarios) {
   }
 }
 
-function command(cmd, args, cwd) {
-  return new Promise((resolve, reject) => {
-    const child = spawn(cmd, args, { cwd, stdio: ["ignore", "pipe", "pipe"] });
-    let stdout = "";
-    let stderr = "";
-    child.stdout.on("data", (chunk) => {
-      stdout += chunk;
-    });
-    child.stderr.on("data", (chunk) => {
-      stderr += chunk;
-    });
-    child.on("error", reject);
-    child.on("close", (code) => {
-      if (code !== 0) {
-        reject(new Error(stderr.trim() || stdout.trim() || `${cmd} exited ${code}`));
-        return;
-      }
-      resolve(stdout);
-    });
-  });
-}
-
 async function psql(sql) {
   const compose = path.join(repoRoot, ".docker/docker-compose.yaml");
   return (await command(
@@ -239,98 +152,11 @@ async function refreshFixture() {
   fs.writeFileSync(fixturePath, `${JSON.stringify(fixture, null, 2)}\n`);
 }
 
-function startVite() {
-  const child = spawn(
-    process.platform === "win32" ? "npx.cmd" : "npx",
-    ["vite", "--host", "127.0.0.1", "--port", String(vitePort), "--strictPort"],
-    {
-      cwd: frontendRoot,
-      env: { ...process.env, VITE_SHOTS: "1", WAILS_VITE_PORT: String(vitePort) },
-      stdio: ["ignore", "pipe", "pipe"],
-    },
-  );
-  let log = "";
-  const ready = new Promise((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error(`vite did not start\n${log}`)), 30000);
-    const onData = (chunk) => {
-      log += chunk;
-      if (log.includes(`http://127.0.0.1:${vitePort}`)) {
-        clearTimeout(timer);
-        resolve();
-      }
-    };
-    child.stdout.on("data", onData);
-    child.stderr.on("data", onData);
-    child.on("exit", (code) => {
-      clearTimeout(timer);
-      reject(new Error(`vite exited ${code}\n${log}`));
-    });
-  });
-  return { child, ready };
-}
-
-function shotURL(call) {
-  const params = new URLSearchParams({ shot: call.id });
-  if (call.database) {
-    params.set("database", call.database);
-  }
-  if (call.tables) {
-    params.set("tables", call.tables.join(","));
-  }
-  if (call.connectionTint) {
-    params.set("connectionTint", "1");
-  }
-  return `http://127.0.0.1:${vitePort}/?${params.toString()}`;
-}
-
 async function capture(page, scenario, call, locale, theme) {
   const dir = path.join(repoRoot, "showcase/screenshots/generated", scenario.id, call.id);
   fs.mkdirSync(dir, { recursive: true });
   const file = path.join(dir, `${locale}-${theme}.webp`);
-  await page.addInitScript(({ locale: nextLocale, theme: nextTheme, connectionTint }) => {
-    localStorage.setItem("lotustab.locale", nextLocale);
-    localStorage.setItem("vueuse-color-scheme", nextTheme);
-    if (connectionTint) {
-      localStorage.setItem("lotustab.connectionTint", "true");
-    }
-    document.documentElement.lang = nextLocale;
-    document.documentElement.classList.toggle("dark", nextTheme === "dark");
-    document.documentElement.style.colorScheme = nextTheme;
-  }, { locale, theme, connectionTint: call.connectionTint === true });
-  await page.goto(shotURL(call), { waitUntil: "load" });
-  await page.waitForFunction(() => {
-    const root = document.documentElement;
-    return root.dataset.shotReady === "1" || typeof root.dataset.shotError === "string";
-  }, null, { timeout: 20000 });
-  const shotError = await page.evaluate(() => document.documentElement.dataset.shotError || "");
-  if (shotError) {
-    throw new Error(shotError);
-  }
-  const fonts = await page.evaluate(async (nextLocale) => {
-    async function familyLoaded(family) {
-      for (let attempt = 0; attempt < 20; attempt += 1) {
-        await document.fonts.ready;
-        let loaded = false;
-        document.fonts.forEach((face) => {
-          if (face.family.replaceAll('"', "") === family && face.status === "loaded") {
-            loaded = true;
-          }
-        });
-        if (loaded) {
-          return true;
-        }
-        await new Promise((resolve) => setTimeout(resolve, 100));
-      }
-      return false;
-    }
-    return {
-      inter: await familyLoaded("Inter"),
-      zen: nextLocale !== "ja" || await familyLoaded("Zen Kaku Gothic New"),
-    };
-  }, locale);
-  if (!fonts.inter || !fonts.zen) {
-    throw new Error(`web font did not load (Inter ${fonts.inter}, Zen Kaku Gothic New ${fonts.zen})`);
-  }
+  await openShot(page, shotURL(call), { locale, theme, connectionTint: call.connectionTint });
   const client = await page.context().newCDPSession(page);
   try {
     const shot = await client.send("Page.captureScreenshot", {
@@ -353,8 +179,10 @@ async function capture(page, scenario, call, locale, theme) {
 }
 
 async function main() {
-  const args = parseArgs(process.argv.slice(2));
-  const locales = readLocales();
+  const args = parseArgs(process.argv.slice(2), {
+    booleanFlags: ["--list", "--live", "--all-locales"],
+    valueFlags: ["--scenario", "--locale", "--theme"],
+  });
   const scenarios = await loadScenarios();
   if (args.list) {
     printList(scenarios);
@@ -369,24 +197,7 @@ async function main() {
       return found;
     })
     : scenarios;
-  if (args.allLocales && args.locale) {
-    fail("--all-locales cannot be combined with --locale");
-  }
-  const chosenLocales = args.locale ?? locales;
-  for (const locale of chosenLocales) {
-    if (!locales.includes(locale)) {
-      fail(`unknown locale ${locale}`);
-    }
-  }
-  if (args.allLocales) {
-    console.log(`locales: ${chosenLocales.join(", ")}`);
-  }
-  const chosenThemes = args.theme ?? themes;
-  for (const theme of chosenThemes) {
-    if (!themes.includes(theme)) {
-      fail(`unknown theme ${theme}`);
-    }
-  }
+  const { locales: chosenLocales, themes: chosenThemes } = chooseLocalesAndThemes(args);
   if (args.live) {
     await refreshFixture();
   }

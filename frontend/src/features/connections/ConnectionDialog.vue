@@ -193,9 +193,9 @@ async function fetchDatabases() {
         </div>
 
         <div class="grid gap-1.5">
-          <Label>{{ t('common.driver') }}</Label>
+          <Label for="connection-driver">{{ t('common.driver') }}</Label>
           <Select :model-value="driverId" @update:model-value="onDriverChange">
-            <SelectTrigger class="w-full">
+            <SelectTrigger id="connection-driver" class="w-full">
               <SelectValue :placeholder="t('connections.selectDriver')" />
             </SelectTrigger>
             <SelectContent>
