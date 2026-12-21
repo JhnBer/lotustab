@@ -440,6 +440,8 @@
     "databaseFromFile": "From file (USE statements)",
     "databaseHelp": "Statements run in this database unless the file switches with USE.",
     "noConnections": "Connect to a database that supports import first.",
+    "replaceTables": "Replace existing tables",
+    "replaceTablesHelp": "If a table from the file already exists, it is dropped with all its data and created again. This cannot be undone.",
     "continueOnError": "Continue on error",
     "continueOnErrorHelp": "Skip statements the server rejects instead of stopping.",
     "start": "Import",

@@ -107,6 +107,7 @@ func TestImportSQLRunsGzipScriptOnLiveConnection(t *testing.T) {
 		Database:        " shop ",
 		Path:            path,
 		ContinueOnError: true,
+		ReplaceTables:   true,
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -114,7 +115,7 @@ func TestImportSQLRunsGzipScriptOnLiveConnection(t *testing.T) {
 	if conn.script != script {
 		t.Fatalf("driver got script %q", conn.script)
 	}
-	if conn.req.Database != "shop" || !conn.req.ContinueOnError {
+	if conn.req.Database != "shop" || !conn.req.ContinueOnError || !conn.req.ReplaceTables {
 		t.Fatalf("driver got request %+v", conn.req)
 	}
 	if res.Statements != 2 || res.Canceled || res.Stopped {

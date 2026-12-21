@@ -169,6 +169,55 @@ func TestIntegrationImportScriptErrors(t *testing.T) {
 	}
 }
 
+func TestIntegrationImportScriptReplaceTables(t *testing.T) {
+	c := openImportIT(t)
+	ctx := context.Background()
+	db := importITDatabase
+	exec(t, c.db, "CREATE TABLE "+db+".parent (id int PRIMARY KEY, old int)")
+	exec(t, c.db, "CREATE TABLE "+db+".child (id int PRIMARY KEY, parent_id int, FOREIGN KEY (parent_id) REFERENCES "+db+".parent (id))")
+	exec(t, c.db, "CREATE TABLE "+db+".untouched (id int PRIMARY KEY)")
+	exec(t, c.db, "INSERT INTO "+db+".parent VALUES (1, 1), (2, 2)")
+	exec(t, c.db, "INSERT INTO "+db+".child VALUES (1, 1)")
+	exec(t, c.db, "INSERT INTO "+db+".untouched VALUES (1)")
+	// No DROP TABLE, foreign key checks on, and parent created twice.
+	script := "CREATE TABLE `parent` (id int PRIMARY KEY);\n" +
+		"INSERT INTO parent VALUES (10);\n" +
+		"CREATE TABLE IF NOT EXISTS `" + db + "`.`parent` (id int PRIMARY KEY);\n" +
+		"INSERT INTO parent VALUES (11);\n"
+	run := func(replace bool) *driver.ImportResult {
+		t.Helper()
+		res, err := c.ImportScript(ctx, driver.ImportScriptRequest{Script: strings.NewReader(script), Database: db, ReplaceTables: replace}, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return res
+	}
+
+	if res := run(false); !res.Stopped || res.Statements != 0 {
+		t.Fatalf("default result = %+v", res)
+	}
+	if n := count(t, c.db, "SELECT SUM(old) FROM "+db+".parent"); n != 3 {
+		t.Fatalf("default import changed parent: %d", n)
+	}
+
+	if res := run(true); res.Failed != 0 || res.Statements != 4 {
+		t.Fatalf("replace result = %+v", res)
+	}
+	if n := count(t, c.db, "SELECT SUM(id) FROM "+db+".parent"); n != 21 {
+		t.Fatalf("parent ids sum = %d, want 21", n)
+	}
+	for _, table := range []string{"child", "untouched"} {
+		if n := count(t, c.db, "SELECT COUNT(*) FROM "+db+"."+table); n != 1 {
+			t.Fatalf("%s rows = %d, want 1", table, n)
+		}
+	}
+	// Checks are restored inside the session: an orphan row is still rejected.
+	script = "CREATE TABLE parent (id int PRIMARY KEY);\nINSERT INTO child VALUES (2, 999);\n"
+	if res := run(true); res.Statements != 1 || res.Failed != 1 {
+		t.Fatalf("foreign key checks not restored: %+v", res)
+	}
+}
+
 func TestIntegrationImportScriptCancel(t *testing.T) {
 	c := openImportIT(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 500*time.Millisecond)

@@ -440,6 +440,8 @@
     "databaseFromFile": "由文件决定（USE 语句）",
     "databaseHelp": "除非文件中用 USE 切换，语句将在此数据库中执行。",
     "noConnections": "请先连接一个支持导入的数据库。",
+    "replaceTables": "替换已有的表",
+    "replaceTablesHelp": "如果文件中的表已存在，将删除该表及其全部数据并重新创建。此操作无法撤销。",
     "continueOnError": "出错时继续",
     "continueOnErrorHelp": "跳过服务器拒绝的语句，而不是停止。",
     "start": "导入",

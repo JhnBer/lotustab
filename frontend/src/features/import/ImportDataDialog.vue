@@ -74,6 +74,7 @@ const dbError = ref("");
 const file = ref<ImportFile | null>(null);
 const browsing = ref(false);
 const continueOnError = ref(false);
+const replaceTables = ref(false);
 
 const phase = ref<Phase>("form");
 const progress = ref<Progress>(emptyProgress());
@@ -210,6 +211,7 @@ function resetForm(nextProfile: string, nextDatabase: string) {
   result.value = null;
   file.value = null;
   continueOnError.value = false;
+  replaceTables.value = false;
   elapsedMs.value = 0;
   profileId.value = defaultProfile(nextProfile);
   database.value = profileId.value === nextProfile ? nextDatabase : "";
@@ -312,6 +314,7 @@ async function startImport() {
     database: database.value,
     path: file.value.path,
     continueOnError: continueOnError.value,
+    replaceTables: replaceTables.value,
   });
   pending.value = call;
   try {
@@ -519,6 +522,20 @@ function onOpenChange(next: boolean) {
               {{ t('common.browse') }}
             </Button>
           </div>
+        </div>
+
+        <div class="flex items-center justify-between gap-4">
+          <div class="grid gap-0.5">
+            <Label for="import-replace">{{ t('import.replaceTables') }}</Label>
+            <p class="text-xs" :class="replaceTables ? 'text-destructive' : 'text-muted-foreground'">
+              {{ t('import.replaceTablesHelp') }}
+            </p>
+          </div>
+          <Switch
+            id="import-replace"
+            :model-value="replaceTables"
+            @update:model-value="(v) => (replaceTables = v === true)"
+          />
         </div>
 
         <div class="flex items-center justify-between gap-4">

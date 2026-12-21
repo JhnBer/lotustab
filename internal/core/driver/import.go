@@ -40,6 +40,9 @@ type ImportScriptRequest struct {
 	Database string
 	// ContinueOnError skips statements the server rejects instead of stopping.
 	ContinueOnError bool
+	// ReplaceTables drops an existing table, with its data, before the script
+	// creates one with the same name. Tables the script does not create are kept.
+	ReplaceTables bool
 }
 
 // ImportProgress is reported after each statement.

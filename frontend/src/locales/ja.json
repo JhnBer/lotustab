@@ -440,6 +440,8 @@
     "databaseFromFile": "ファイルに従う（USE 文）",
     "databaseHelp": "ファイル内の USE で切り替えない限り、このデータベースで実行されます。",
     "noConnections": "先にインポートに対応したデータベースへ接続してください。",
+    "replaceTables": "既存のテーブルを置き換える",
+    "replaceTablesHelp": "ファイル内のテーブルがすでに存在する場合、データごと削除して作り直します。元に戻せません。",
     "continueOnError": "エラー時も続行",
     "continueOnErrorHelp": "サーバーが拒否したステートメントで停止せず、スキップします。",
     "start": "インポート",

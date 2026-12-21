@@ -440,6 +440,8 @@
     "databaseFromFile": "Del archivo (sentencias USE)",
     "databaseHelp": "Las sentencias se ejecutan en esta base de datos, a menos que el archivo la cambie con USE.",
     "noConnections": "Primero conéctate a una base de datos que admita la importación.",
+    "replaceTables": "Reemplazar tablas existentes",
+    "replaceTablesHelp": "Si una tabla del archivo ya existe, se elimina con todos sus datos y se vuelve a crear. Esta acción no se puede deshacer.",
     "continueOnError": "Continuar si hay errores",
     "continueOnErrorHelp": "Omite las sentencias que rechace el servidor en lugar de detenerse.",
     "start": "Importar",

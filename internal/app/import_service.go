@@ -39,6 +39,8 @@ type ImportRequest struct {
 	Database        string `json:"database"`
 	Path            string `json:"path"`
 	ContinueOnError bool   `json:"continueOnError"`
+	// ReplaceTables drops existing tables the script creates again.
+	ReplaceTables bool `json:"replaceTables"`
 }
 
 // ImportResult is returned when an import finishes, stops or is canceled.
@@ -201,6 +203,7 @@ func (s *ImportService) ImportSQL(ctx context.Context, req ImportRequest) (*Impo
 			Script:          script,
 			Database:        strings.TrimSpace(req.Database),
 			ContinueOnError: req.ContinueOnError,
+			ReplaceTables:   req.ReplaceTables,
 		}, func(p driver.ImportProgress) { emit(p, false) })
 	}()
 

@@ -128,6 +128,11 @@ export interface ImportRequest {
     "database": string;
     "path": string;
     "continueOnError": boolean;
+
+    /**
+     * ReplaceTables drops existing tables the script creates again.
+     */
+    "replaceTables": boolean;
 }
 
 /**

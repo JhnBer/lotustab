@@ -440,6 +440,8 @@
     "databaseFromFile": "Do arquivo (instruções USE)",
     "databaseHelp": "As instruções são executadas neste banco de dados, a menos que o arquivo troque de banco com USE.",
     "noConnections": "Primeiro, conecte-se a um banco de dados que permita importação.",
+    "replaceTables": "Substituir tabelas existentes",
+    "replaceTablesHelp": "Se uma tabela do arquivo já existir, ela será excluída com todos os dados e criada novamente. Esta ação não pode ser desfeita.",
     "continueOnError": "Continuar em caso de erro",
     "continueOnErrorHelp": "Ignora as instruções rejeitadas pelo servidor em vez de parar.",
     "start": "Importar",

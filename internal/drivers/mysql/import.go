@@ -35,8 +35,18 @@ func (c *conn) ImportScript(ctx context.Context, req driver.ImportScriptRequest,
 				return err
 			}
 		}
+		var replacer *tableReplacer
+		if req.ReplaceTables {
+			replacer = newTableReplacer(session)
+		}
 		exec := func(ctx context.Context, stmt string) error {
-			_, err := session.ExecContext(ctx, stmt)
+			var err error
+			if replacer != nil {
+				err = replacer.before(ctx, stmt)
+			}
+			if err == nil {
+				_, err = session.ExecContext(ctx, stmt)
+			}
 			if err == nil || skippableImportError(err) {
 				return err
 			}
