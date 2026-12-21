@@ -53,8 +53,9 @@ func QuoteMySQL(ident string) string {
 }
 
 // QuoteClickHouse wraps an identifier in backticks, doubling internal backticks.
+// Unlike MySQL, ClickHouse also reads backslash escapes inside backticks.
 func QuoteClickHouse(ident string) string {
-	return QuoteMySQL(ident)
+	return QuoteMySQL(strings.ReplaceAll(ident, `\`, `\\`))
 }
 
 // QuotePostgres wraps an identifier in double quotes, doubling internal quotes.
@@ -62,20 +63,33 @@ func QuotePostgres(ident string) string {
 	return `"` + strings.ReplaceAll(ident, `"`, `""`) + `"`
 }
 
-// QuoteString wraps a value in single quotes, doubling internal quotes.
+// QuoteString wraps a value in single quotes, doubling internal quotes. It is
+// only safe where a backslash is an ordinary character (PostgreSQL). Use
+// QuoteStringBackslash for MySQL and ClickHouse.
 func QuoteString(s string) string {
 	return "'" + strings.ReplaceAll(s, "'", "''") + "'"
 }
 
+var backslashLiteral = strings.NewReplacer(`\`, `\\`, `'`, `''`, "\x00", `\0`)
+
+// QuoteStringBackslash wraps a value in single quotes for engines that read
+// backslash escapes in string literals (MySQL, ClickHouse). Quotes are doubled
+// rather than backslash-escaped, so the literal still cannot be closed early
+// when MySQL runs with NO_BACKSLASH_ESCAPES.
+func QuoteStringBackslash(s string) string {
+	return "'" + backslashLiteral.Replace(s) + "'"
+}
+
 // FormatDefault returns a SQL DEFAULT expression. Bare keywords, numbers, and
-// already-quoted / cast expressions are passed through; other values are quoted.
-func FormatDefault(expr string) string {
+// already-quoted / cast expressions are passed through; other values go
+// through quote, the string quoting of the target engine.
+func FormatDefault(quote func(string) string, expr string) string {
 	if expr == "" {
-		return QuoteString("")
+		return quote("")
 	}
 	s := strings.TrimSpace(expr)
 	if s == "" {
-		return QuoteString("")
+		return quote("")
 	}
 	upper := strings.ToUpper(s)
 	switch {
@@ -91,7 +105,7 @@ func FormatDefault(expr string) string {
 	if _, err := strconv.ParseFloat(s, 64); err == nil {
 		return s
 	}
-	return QuoteString(s)
+	return quote(s)
 }
 
 // LikeContains returns a LIKE/ILIKE pattern that matches any string containing query.

@@ -240,7 +240,7 @@ func postgresModifyStmts(qualified, oldName string, patch *driver.ColumnPatch) (
 	if patch.ClearDefault {
 		stmts = append(stmts, "ALTER TABLE "+qualified+" ALTER COLUMN "+q(current)+" DROP DEFAULT")
 	} else if patch.Default != nil {
-		stmts = append(stmts, "ALTER TABLE "+qualified+" ALTER COLUMN "+q(current)+" SET DEFAULT "+sqlutil.FormatDefault(*patch.Default))
+		stmts = append(stmts, "ALTER TABLE "+qualified+" ALTER COLUMN "+q(current)+" SET DEFAULT "+sqlutil.FormatDefault(sqlutil.QuoteString, *patch.Default))
 	}
 	if patch.Comment != nil {
 		stmts = append(stmts, postgresCommentSQL(qualified, current, *patch.Comment))
@@ -282,7 +282,7 @@ func postgresColumnDef(col driver.ColumnInfo) (string, error) {
 	}
 	if col.Default != nil && !identity && !col.AutoIncrement {
 		b.WriteString(" DEFAULT ")
-		b.WriteString(sqlutil.FormatDefault(*col.Default))
+		b.WriteString(sqlutil.FormatDefault(sqlutil.QuoteString, *col.Default))
 	}
 	return b.String(), nil
 }

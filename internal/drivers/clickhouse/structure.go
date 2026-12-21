@@ -252,11 +252,11 @@ func clickhouseColumnDef(col driver.ColumnInfo) (string, error) {
 	b.WriteString(col.Type)
 	if col.Default != nil {
 		b.WriteString(" DEFAULT ")
-		b.WriteString(sqlutil.FormatDefault(*col.Default))
+		b.WriteString(sqlutil.FormatDefault(sqlutil.QuoteStringBackslash, *col.Default))
 	}
 	if col.Comment != "" {
 		b.WriteString(" COMMENT ")
-		b.WriteString(sqlutil.QuoteString(col.Comment))
+		b.WriteString(sqlutil.QuoteStringBackslash(col.Comment))
 	}
 	return b.String(), nil
 }

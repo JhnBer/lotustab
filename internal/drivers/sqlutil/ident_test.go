@@ -28,6 +28,7 @@ func TestQuoteClickHouse(t *testing.T) {
 		{"users", "`users`"},
 		{"a`b", "`a``b`"},
 		{"", "``"},
+		{`a\`, "`a\\\\`"},
 	}
 	for _, tt := range tests {
 		if got := sqlutil.QuoteClickHouse(tt.in); got != tt.want {
@@ -57,6 +58,32 @@ func TestQuoteString(t *testing.T) {
 	}
 }
 
+func TestQuoteStringBackslash(t *testing.T) {
+	tests := []struct {
+		in, want string
+	}{
+		{"", `''`},
+		{"a'b", `'a''b'`},
+		{`C:\dir\`, `'C:\\dir\\'`},
+		{`\' OR 1=1 --`, `'\\'' OR 1=1 --'`},
+		{"a\x00b", `'a\0b'`},
+	}
+	for _, tt := range tests {
+		if got := sqlutil.QuoteStringBackslash(tt.in); got != tt.want {
+			t.Errorf("QuoteStringBackslash(%q)=%q want %q", tt.in, got, tt.want)
+		}
+	}
+}
+
+func TestFormatDefaultUsesEngineQuoting(t *testing.T) {
+	if got := sqlutil.FormatDefault(sqlutil.QuoteString, `a\`); got != `'a\'` {
+		t.Errorf("postgres: got %q", got)
+	}
+	if got := sqlutil.FormatDefault(sqlutil.QuoteStringBackslash, `a\`); got != `'a\\'` {
+		t.Errorf("mysql/clickhouse: got %q", got)
+	}
+}
+
 func TestFormatDefault(t *testing.T) {
 	tests := []struct {
 		in, want string
@@ -71,7 +98,7 @@ func TestFormatDefault(t *testing.T) {
 		{"a'b", "'a''b'"},
 	}
 	for _, tt := range tests {
-		if got := sqlutil.FormatDefault(tt.in); got != tt.want {
+		if got := sqlutil.FormatDefault(sqlutil.QuoteString, tt.in); got != tt.want {
 			t.Fatalf("FormatDefault(%q)=%q want %q", tt.in, got, tt.want)
 		}
 	}

@@ -532,9 +532,9 @@ func clickhouseLiteral(v any) string {
 	}
 	switch x := v.(type) {
 	case string:
-		return sqlutil.QuoteString(x)
+		return sqlutil.QuoteStringBackslash(x)
 	case []byte:
-		return sqlutil.QuoteString(string(x))
+		return sqlutil.QuoteStringBackslash(string(x))
 	case bool:
 		if x {
 			return "1"
@@ -565,7 +565,7 @@ func clickhouseLiteral(v any) string {
 	case float64:
 		return strconv.FormatFloat(x, 'g', -1, 64)
 	default:
-		return sqlutil.QuoteString(fmt.Sprint(x))
+		return sqlutil.QuoteStringBackslash(fmt.Sprint(x))
 	}
 }
 

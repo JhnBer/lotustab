@@ -126,3 +126,15 @@ func TestClickhouseColumnDefOmitsNullKeyword(t *testing.T) {
 		t.Fatalf("got %q", got)
 	}
 }
+
+func TestClickhouseColumnDefEscapesBackslash(t *testing.T) {
+	def := `C:\`
+	got, err := clickhouseColumnDef(driver.ColumnInfo{Name: "path", Type: "String", Default: &def, Comment: `ends with \`})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := "`path` String DEFAULT 'C:\\\\' COMMENT 'ends with \\\\'"
+	if got != want {
+		t.Fatalf("got %q want %q", got, want)
+	}
+}

@@ -25,9 +25,18 @@ func quoteIdent(dialect, ident string) string {
 	switch dialect {
 	case DialectPostgres:
 		return sqlutil.QuotePostgres(ident)
+	case DialectClickHouse:
+		return sqlutil.QuoteClickHouse(ident)
 	default:
 		return sqlutil.QuoteMySQL(ident)
 	}
+}
+
+func quoteString(dialect, s string) string {
+	if dialect == DialectPostgres {
+		return sqlutil.QuoteString(s)
+	}
+	return sqlutil.QuoteStringBackslash(s)
 }
 
 // SelectQuery is the SELECT * statement StreamTable runs for a dump.
@@ -107,18 +116,18 @@ func sqlLiteral(dialect string, v any) string {
 	case float64:
 		return strconv.FormatFloat(t, 'g', -1, 64)
 	case string:
-		return sqlutil.QuoteString(t)
+		return quoteString(dialect, t)
 	case []byte:
 		if utf8.Valid(t) {
-			return sqlutil.QuoteString(string(t))
+			return quoteString(dialect, string(t))
 		}
 		return hexLiteral(dialect, t)
 	case time.Time:
-		return sqlutil.QuoteString(t.UTC().Format("2006-01-02 15:04:05.999999"))
+		return quoteString(dialect, t.UTC().Format("2006-01-02 15:04:05.999999"))
 	case fmt.Stringer:
-		return sqlutil.QuoteString(t.String())
+		return quoteString(dialect, t.String())
 	default:
-		return sqlutil.QuoteString(fmt.Sprint(t))
+		return quoteString(dialect, fmt.Sprint(t))
 	}
 }
 

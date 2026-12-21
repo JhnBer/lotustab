@@ -209,7 +209,7 @@ func mysqlColumnDef(col driver.ColumnInfo, clearComment bool) (string, error) {
 	}
 	if col.Default != nil {
 		b.WriteString(" DEFAULT ")
-		b.WriteString(sqlutil.FormatDefault(*col.Default))
+		b.WriteString(sqlutil.FormatDefault(sqlutil.QuoteStringBackslash, *col.Default))
 	}
 	if col.AutoIncrement {
 		b.WriteString(" AUTO_INCREMENT")
@@ -218,7 +218,7 @@ func mysqlColumnDef(col driver.ColumnInfo, clearComment bool) (string, error) {
 	switch {
 	case col.Comment != "":
 		b.WriteString(" COMMENT ")
-		b.WriteString(sqlutil.QuoteString(col.Comment))
+		b.WriteString(sqlutil.QuoteStringBackslash(col.Comment))
 	case clearComment:
 		b.WriteString(" COMMENT ''")
 	}

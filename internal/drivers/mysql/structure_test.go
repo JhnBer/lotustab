@@ -177,3 +177,15 @@ func TestSearchTablesLiveEnsembl(t *testing.T) {
 		}
 	}
 }
+
+func TestMysqlColumnDefEscapesBackslash(t *testing.T) {
+	def := `C:\`
+	got, err := mysqlColumnDef(driver.ColumnInfo{Name: "path", Type: "varchar(50)", Default: &def, Comment: `ends with \`}, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := "`path` varchar(50) NOT NULL DEFAULT 'C:\\\\' COMMENT 'ends with \\\\'"
+	if got != want {
+		t.Fatalf("got %q want %q", got, want)
+	}
+}

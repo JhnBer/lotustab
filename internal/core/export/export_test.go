@@ -567,3 +567,21 @@ func TestRunDeleteOnAbort(t *testing.T) {
 		t.Fatalf("leftover files: %v", names)
 	}
 }
+
+func TestSQLLiteralBackslash(t *testing.T) {
+	const in = `\'); DROP TABLE x; --`
+	tests := []struct {
+		dialect, want string
+	}{
+		{DialectPostgres, `'\''); DROP TABLE x; --'`},
+		{DialectMySQL, `'\\''); DROP TABLE x; --'`},
+		{DialectClickHouse, `'\\''); DROP TABLE x; --'`},
+	}
+	for _, tt := range tests {
+		for _, v := range []any{in, []byte(in)} {
+			if got := sqlLiteral(tt.dialect, v); got != tt.want {
+				t.Errorf("%s %T: got %q want %q", tt.dialect, v, got, tt.want)
+			}
+		}
+	}
+}

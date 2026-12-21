@@ -77,6 +77,8 @@ func TestClickhouseLiteral(t *testing.T) {
 		{int64(42), "42"},
 		{float64(1.5), "1.5"},
 		{[]byte("raw"), "'raw'"},
+		{`a\`, `'a\\'`},
+		{[]byte(`\' OR 1=1 --`), `'\\'' OR 1=1 --'`},
 	}
 	for _, tt := range tests {
 		if got := clickhouseLiteral(tt.in); got != tt.want {
