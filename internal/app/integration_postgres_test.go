@@ -99,10 +99,22 @@ func newPGIntegration(t *testing.T) *pgIntegration {
 }
 
 // exec runs SQL on the admin connection. A non-empty database opens a
-// short-lived pool for that call only, so it leaves no session in itDatabase.
+// short-lived connection for that call only, so it leaves no session in itDatabase.
 func (it *pgIntegration) exec(database, sql string) *driver.QueryResult {
 	it.t.Helper()
-	r, err := it.admin.Query(context.Background(), sql, database, 100, 0)
+	conn := it.admin
+	if database != "" {
+		var err error
+		conn, err = postgres.New().Open(context.Background(), driver.ConnConfig{
+			Params:   itParams(database),
+			Password: itEnv("PGPASSWORD", "postgres"),
+		})
+		if err != nil {
+			it.t.Fatalf("connect to %s: %v", database, err)
+		}
+		defer conn.Close()
+	}
+	r, err := conn.Query(context.Background(), sql, "", 100, 0)
 	if err != nil {
 		it.t.Fatalf("%s: %v", sql, err)
 	}

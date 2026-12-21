@@ -57,7 +57,7 @@ func (d *Driver) ConnectionSpec() []driver.Field {
 }
 
 func (d *Driver) Open(ctx context.Context, cfg driver.ConnConfig) (driver.Conn, error) {
-	pool, err := openPool(ctx, cfg)
+	pool, err := openPool(ctx, cfg, 4*time.Minute)
 	if err != nil {
 		return nil, err
 	}
@@ -77,7 +77,7 @@ func (d *Driver) Open(ctx context.Context, cfg driver.ConnConfig) (driver.Conn, 
 	}, nil
 }
 
-func openPool(ctx context.Context, cfg driver.ConnConfig) (*pgxpool.Pool, error) {
+func openPool(ctx context.Context, cfg driver.ConnConfig, idleTime time.Duration) (*pgxpool.Pool, error) {
 	dsn, err := dsnFrom(cfg)
 	if err != nil {
 		return nil, err
@@ -88,7 +88,7 @@ func openPool(ctx context.Context, cfg driver.ConnConfig) (*pgxpool.Pool, error)
 	}
 	poolCfg.MaxConns = 4
 	poolCfg.MaxConnLifetime = 30 * time.Minute
-	poolCfg.MaxConnIdleTime = 4 * time.Minute
+	poolCfg.MaxConnIdleTime = idleTime
 	poolCfg.HealthCheckPeriod = 30 * time.Second
 	if cfg.Dial != nil {
 		poolCfg.ConnConfig.DialFunc = cfg.Dial
@@ -133,6 +133,7 @@ type conn struct {
 	pool     *pgxpool.Pool
 	cfg      driver.ConnConfig
 	database string
+	others   dbPools
 }
 
 func (c *conn) Ping(ctx context.Context) error {
@@ -141,11 +142,11 @@ func (c *conn) Ping(ctx context.Context) error {
 
 func (c *conn) Query(ctx context.Context, sql, database string, limit, offset int) (*driver.QueryResult, error) {
 	page := driver.PrepareQueryPage(sql, limit, offset)
-	pool, cleanup, err := c.poolFor(ctx, database)
+	pool, err := c.poolFor(ctx, database)
 	if err != nil {
 		return nil, err
 	}
-	defer cleanup()
+	c.beforeStatement(sql)
 	result, err := queryPool(ctx, pool, page.MaxRows, page.SQL)
 	if err != nil {
 		return nil, err
@@ -157,24 +158,25 @@ func (c *conn) WithSession(ctx context.Context, database string, fn func(driver.
 	if fn == nil {
 		return fmt.Errorf("session callback is required")
 	}
-	pool, cleanup, err := c.poolFor(ctx, database)
+	pool, err := c.poolFor(ctx, database)
 	if err != nil {
 		return err
 	}
-	defer cleanup()
 	acquired, err := pool.Acquire(ctx)
 	if err != nil {
 		return driver.NotSent(err)
 	}
-	defer acquired.Release()
-	return fn(&pgSession{conn: acquired})
+	defer discard(acquired)
+	return fn(&pgSession{conn: acquired, before: c.beforeStatement})
 }
 
 type pgSession struct {
-	conn *pgxpool.Conn
+	conn   *pgxpool.Conn
+	before func(stmt string)
 }
 
 func (s *pgSession) Query(ctx context.Context, sql string, maxRows int) (*driver.QueryResult, error) {
+	s.before(sql)
 	return queryPool(ctx, s.conn, maxRows, sql)
 }
 
@@ -213,11 +215,10 @@ func (c *conn) Databases(ctx context.Context) ([]string, error) {
 }
 
 func (c *conn) ListTables(ctx context.Context, database string) ([]driver.TableInfo, error) {
-	pool, cleanup, err := c.poolFor(ctx, database)
+	pool, err := c.poolFor(ctx, database)
 	if err != nil {
 		return nil, err
 	}
-	defer cleanup()
 
 	rows, err := pool.Query(ctx, `
 		SELECT table_schema, table_name, table_type
@@ -258,11 +259,10 @@ func (c *conn) SearchTables(ctx context.Context, database, query string, limit i
 	if query == "" {
 		return []driver.TableInfo{}, nil
 	}
-	pool, cleanup, err := c.poolFor(ctx, database)
+	pool, err := c.poolFor(ctx, database)
 	if err != nil {
 		return nil, err
 	}
-	defer cleanup()
 
 	dbName := strings.TrimSpace(database)
 	if dbName == "" {
@@ -304,11 +304,10 @@ func (c *conn) BrowseTable(ctx context.Context, req driver.TableBrowseRequest) (
 	if req.Name == "" {
 		return nil, fmt.Errorf("table name is required")
 	}
-	pool, cleanup, err := c.poolFor(ctx, req.Database)
+	pool, err := c.poolFor(ctx, req.Database)
 	if err != nil {
 		return nil, err
 	}
-	defer cleanup()
 
 	qualified := postgresQualified(req.Schema, req.Name)
 	where, args, err := sqlutil.WhereClause(sqlutil.QuotePostgres, sqlutil.Dollar, req.Filters)
@@ -350,11 +349,10 @@ func (c *conn) ApplyEdits(ctx context.Context, req driver.ApplyEditsRequest) err
 	if req.Name == "" {
 		return fmt.Errorf("table name is required")
 	}
-	pool, cleanup, err := c.poolFor(ctx, req.Database)
+	pool, err := c.poolFor(ctx, req.Database)
 	if err != nil {
 		return err
 	}
-	defer cleanup()
 
 	pk, err := postgresPrimaryKey(ctx, pool, req.Schema, req.Name)
 	if err != nil {
@@ -420,27 +418,9 @@ func postgresPrimaryKey(ctx context.Context, pool *pgxpool.Pool, schema, name st
 }
 
 func (c *conn) Close() error {
+	c.others.close()
 	c.pool.Close()
 	return nil
-}
-
-func (c *conn) poolFor(ctx context.Context, database string) (*pgxpool.Pool, func(), error) {
-	database = strings.TrimSpace(database)
-	if database == "" || database == c.database {
-		return c.pool, func() {}, nil
-	}
-	params := maps.Clone(c.cfg.Params)
-	if params == nil {
-		params = map[string]string{}
-	}
-	params["database"] = database
-	pool, err := openPool(ctx, driver.ConnConfig{Params: params, Password: c.cfg.Password, Dial: c.cfg.Dial})
-	if err != nil {
-		// Opening a pool (dial, handshake, ping) runs before the caller's
-		// statement is sent.
-		return nil, nil, driver.NotSent(err)
-	}
-	return pool, pool.Close, nil
 }
 
 func postgresQualified(schema, name string) string {

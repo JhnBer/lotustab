@@ -21,11 +21,10 @@ func (c *conn) StreamTable(ctx context.Context, req driver.StreamTableRequest, f
 	if fn == nil {
 		return fmt.Errorf("stream callback is required")
 	}
-	pool, cleanup, err := c.poolFor(ctx, req.Database)
+	pool, err := c.poolFor(ctx, req.Database)
 	if err != nil {
 		return err
 	}
-	defer cleanup()
 
 	qualified := postgresQualified(req.Schema, req.Name)
 	query := sqlutil.SelectStar(qualified, req.WhereSQL)
@@ -48,11 +47,10 @@ func (c *conn) TableDDL(ctx context.Context, ref driver.TableRef) (string, error
 	if ref.Name == "" {
 		return "", fmt.Errorf("table name is required")
 	}
-	pool, cleanup, err := c.poolFor(ctx, ref.Database)
+	pool, err := c.poolFor(ctx, ref.Database)
 	if err != nil {
 		return "", err
 	}
-	defer cleanup()
 
 	cols, err := postgresDescribeColumns(ctx, pool, ref.Schema, ref.Name)
 	if err != nil {

@@ -16,11 +16,10 @@ func (c *conn) DescribeTable(ctx context.Context, ref driver.TableRef) (*driver.
 	if ref.Name == "" {
 		return nil, fmt.Errorf("table name is required")
 	}
-	pool, cleanup, err := c.poolFor(ctx, ref.Database)
+	pool, err := c.poolFor(ctx, ref.Database)
 	if err != nil {
 		return nil, err
 	}
-	defer cleanup()
 
 	cols, err := postgresDescribeColumns(ctx, pool, ref.Schema, ref.Name)
 	if err != nil {
@@ -50,11 +49,10 @@ func (c *conn) AlterTable(ctx context.Context, req driver.AlterTableRequest) err
 	if len(req.Ops) == 0 {
 		return fmt.Errorf("no schema changes")
 	}
-	pool, cleanup, err := c.poolFor(ctx, req.Database)
+	pool, err := c.poolFor(ctx, req.Database)
 	if err != nil {
 		return err
 	}
-	defer cleanup()
 
 	qualified := postgresQualified(req.Schema, req.Name)
 	stmts, err := postgresAlterSQL(qualified, req.Ops)
@@ -80,11 +78,10 @@ func (c *conn) DropTable(ctx context.Context, ref driver.TableRef) error {
 	if ref.Name == "" {
 		return fmt.Errorf("table name is required")
 	}
-	pool, cleanup, err := c.poolFor(ctx, ref.Database)
+	pool, err := c.poolFor(ctx, ref.Database)
 	if err != nil {
 		return err
 	}
-	defer cleanup()
 	_, err = pool.Exec(ctx, "DROP TABLE "+postgresQualified(ref.Schema, ref.Name))
 	return err
 }

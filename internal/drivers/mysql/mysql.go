@@ -3,6 +3,8 @@ package mysql
 import (
 	"context"
 	"database/sql"
+	sqldriver "database/sql/driver"
+	"errors"
 	"fmt"
 	"net"
 	"strconv"
@@ -63,10 +65,7 @@ func (d *Driver) Open(ctx context.Context, cfg driver.ConnConfig) (driver.Conn, 
 	if err != nil {
 		return nil, fmt.Errorf("mysql open: %w", err)
 	}
-	db := sql.OpenDB(connector)
-	db.SetMaxOpenConns(4)
-	db.SetConnMaxLifetime(30 * time.Minute)
-	db.SetConnMaxIdleTime(4 * time.Minute)
+	db := mysqlPool(connector)
 
 	killMC, err := mysqlConfig(cfg)
 	if err != nil {
@@ -91,7 +90,28 @@ func (d *Driver) Open(ctx context.Context, cfg driver.ConnConfig) (driver.Conn, 
 		_ = killDB.Close()
 		return nil, fmt.Errorf("mysql ping: %w", err)
 	}
-	return &conn{db: db, killDB: killDB, database: strings.TrimSpace(cfg.Param("database", ""))}, nil
+	return &conn{
+		db:       db,
+		killDB:   killDB,
+		database: strings.TrimSpace(cfg.Param("database", "")),
+		others: sqlutil.DBPools{Open: func(database string) (*sql.DB, error) {
+			other := mc.Clone()
+			other.DBName = database
+			connector, err := mysqldriver.NewConnector(other)
+			if err != nil {
+				return nil, fmt.Errorf("mysql open: %w", err)
+			}
+			return mysqlPool(connector), nil
+		}},
+	}, nil
+}
+
+func mysqlPool(connector sqldriver.Connector) *sql.DB {
+	db := sql.OpenDB(connector)
+	db.SetMaxOpenConns(4)
+	db.SetConnMaxLifetime(30 * time.Minute)
+	db.SetConnMaxIdleTime(4 * time.Minute)
+	return db
 }
 
 func mysqlConfig(cfg driver.ConnConfig) (*mysqldriver.Config, error) {
@@ -123,14 +143,30 @@ type conn struct {
 	db       *sql.DB
 	killDB   *sql.DB
 	database string
+	// others holds pools for databases other than the profile's own.
+	others sqlutil.DBPools
 }
 
 func (c *conn) Ping(ctx context.Context) error {
 	return c.db.PingContext(ctx)
 }
 
+// withSession runs fn on a session in the profile's own database.
 func (c *conn) withSession(ctx context.Context, fn func(*sql.Conn) error) error {
-	session, err := c.db.Conn(ctx)
+	return c.withSessionIn(ctx, "", fn)
+}
+
+// withSessionIn runs fn on a session whose current database is database; empty
+// means the profile's own.
+func (c *conn) withSessionIn(ctx context.Context, database string, fn func(*sql.Conn) error) error {
+	db := c.db
+	if database = strings.TrimSpace(database); database != "" && database != c.database {
+		var err error
+		if db, err = c.others.Get(database); err != nil {
+			return err
+		}
+	}
+	session, err := db.Conn(ctx)
 	if err != nil {
 		return driver.NotSent(err)
 	}
@@ -153,18 +189,10 @@ func (c *conn) withSession(ctx context.Context, fn func(*sql.Conn) error) error 
 
 func (c *conn) Query(ctx context.Context, sqlText, database string, limit, offset int) (*driver.QueryResult, error) {
 	page := driver.PrepareQueryPage(sqlText, limit, offset)
-	database = strings.TrimSpace(database)
 	var result *driver.QueryResult
-	err := c.withSession(ctx, func(session *sql.Conn) error {
-		if database != "" && database != c.database {
-			if _, err := session.ExecContext(ctx, mysqlUse(database)); err != nil {
-				return err
-			}
-			defer func() {
-				if c.database != "" {
-					_, _ = session.ExecContext(ctx, mysqlUse(c.database))
-				}
-			}()
+	err := c.withSessionIn(ctx, database, func(session *sql.Conn) error {
+		if driver.StatementVerb(sqlText) == "USE" {
+			defer sqlutil.DiscardSession(session)
 		}
 		var err error
 		result, err = sqlutil.Query(ctx, session, page.SQL, page.MaxRows)
@@ -180,18 +208,9 @@ func (c *conn) WithSession(ctx context.Context, database string, fn func(driver.
 	if fn == nil {
 		return fmt.Errorf("session callback is required")
 	}
-	database = strings.TrimSpace(database)
-	return c.withSession(ctx, func(session *sql.Conn) error {
-		if database != "" && database != c.database {
-			if _, err := session.ExecContext(ctx, mysqlUse(database)); err != nil {
-				return err
-			}
-			defer func() {
-				if c.database != "" {
-					_, _ = session.ExecContext(ctx, mysqlUse(c.database))
-				}
-			}()
-		}
+	return c.withSessionIn(ctx, database, func(session *sql.Conn) error {
+		// A script may leave SET, USE or temporary tables behind.
+		defer sqlutil.DiscardSession(session)
 		return fn(sqlutil.ScriptConn{DB: session, Tx: mysqlInTransaction})
 	})
 }
@@ -203,10 +222,6 @@ func mysqlInTransaction(ctx context.Context, session *sql.Conn) (bool, error) {
 	}
 	// MySQL: ROLLBACK is a no-op outside a transaction.
 	return true, nil
-}
-
-func mysqlUse(database string) string {
-	return "USE " + sqlutil.QuoteMySQL(database)
 }
 
 func (c *conn) Databases(ctx context.Context) ([]string, error) {
@@ -457,11 +472,9 @@ func mysqlObjectType(tableType string) string {
 }
 
 func (c *conn) Close() error {
-	err := c.db.Close()
+	errs := []error{c.others.Close(), c.db.Close()}
 	if c.killDB != nil {
-		if e := c.killDB.Close(); err == nil {
-			err = e
-		}
+		errs = append(errs, c.killDB.Close())
 	}
-	return err
+	return errors.Join(errs...)
 }

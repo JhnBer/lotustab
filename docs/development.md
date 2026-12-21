@@ -121,6 +121,13 @@ docker run -d --rm --name lotustab-mysql -e MYSQL_ROOT_PASSWORD=test -p 127.0.0.
 MYSQL_HOST=127.0.0.1 MYSQL_PORT=13306 MYSQL_PASSWORD=test go test -tags integration -count=1 -run Integration -v ./internal/drivers/mysql/
 ```
 
+`TestIntegrationSessionState` in each driver package checks that `USE`, `SET` and temporary tables from a script do not reach later queries, and that connections to other databases are reused. PostgreSQL and MySQL use the variables above. ClickHouse is skipped unless `CLICKHOUSE_HOST` is set:
+
+```bash
+docker run -d --rm --name lotustab-clickhouse -p 127.0.0.1:19000:9000 clickhouse/clickhouse-server:22.8-alpine
+CLICKHOUSE_HOST=127.0.0.1 CLICKHOUSE_PORT=19000 go test -tags integration -count=1 -run Integration -v ./internal/drivers/clickhouse/
+```
+
 ## Screenshots
 
 Shots of the Vue UI, one file per scenario, locale, and theme. The catalog in [`frontend/src/shots/catalog.ts`](../frontend/src/shots/catalog.ts) says how to open a screen. A file in [`frontend/src/shots/scenarios/`](../frontend/src/shots/scenarios/) lists which screens to take. Language and theme are not stored there.

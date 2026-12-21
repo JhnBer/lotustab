@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/tls"
 	"database/sql"
+	"errors"
 	"fmt"
 	"net"
 	"sort"
@@ -52,10 +53,7 @@ func (d *Driver) Open(ctx context.Context, cfg driver.ConnConfig) (driver.Conn, 
 	if err != nil {
 		return nil, err
 	}
-	db := clickhouse.OpenDB(opts)
-	db.SetMaxOpenConns(4)
-	db.SetConnMaxLifetime(30 * time.Minute)
-	db.SetConnMaxIdleTime(4 * time.Minute)
+	db := clickhousePool(opts)
 
 	connectCtx, cancel := context.WithTimeout(ctx, 15*time.Second)
 	defer cancel()
@@ -63,7 +61,26 @@ func (d *Driver) Open(ctx context.Context, cfg driver.ConnConfig) (driver.Conn, 
 		_ = db.Close()
 		return nil, fmt.Errorf("clickhouse ping: %w", err)
 	}
-	return &conn{db: db, database: strings.TrimSpace(cfg.Param("database", ""))}, nil
+	return &conn{
+		db:       db,
+		database: strings.TrimSpace(cfg.Param("database", "")),
+		others: sqlutil.DBPools{Open: func(database string) (*sql.DB, error) {
+			other, err := clickhouseOptions(cfg)
+			if err != nil {
+				return nil, err
+			}
+			other.Auth.Database = database
+			return clickhousePool(other), nil
+		}},
+	}, nil
+}
+
+func clickhousePool(opts *clickhouse.Options) *sql.DB {
+	db := clickhouse.OpenDB(opts)
+	db.SetMaxOpenConns(4)
+	db.SetConnMaxLifetime(30 * time.Minute)
+	db.SetConnMaxIdleTime(4 * time.Minute)
+	return db
 }
 
 func clickhouseOptions(cfg driver.ConnConfig) (*clickhouse.Options, error) {
@@ -98,14 +115,30 @@ func clickhouseOptions(cfg driver.ConnConfig) (*clickhouse.Options, error) {
 type conn struct {
 	db       *sql.DB
 	database string
+	// others holds pools for databases other than the profile's own.
+	others sqlutil.DBPools
 }
 
 func (c *conn) Ping(ctx context.Context) error {
 	return c.db.PingContext(ctx)
 }
 
+// withSession runs fn on a session in the profile's own database.
 func (c *conn) withSession(ctx context.Context, fn func(*sql.Conn) error) error {
-	session, err := c.db.Conn(ctx)
+	return c.withSessionIn(ctx, "", fn)
+}
+
+// withSessionIn runs fn on a session whose current database is database; empty
+// means the profile's own.
+func (c *conn) withSessionIn(ctx context.Context, database string, fn func(*sql.Conn) error) error {
+	db := c.db
+	if database = strings.TrimSpace(database); database != "" && database != c.database {
+		var err error
+		if db, err = c.others.Get(database); err != nil {
+			return err
+		}
+	}
+	session, err := db.Conn(ctx)
 	if err != nil {
 		return driver.NotSent(err)
 	}
@@ -115,18 +148,10 @@ func (c *conn) withSession(ctx context.Context, fn func(*sql.Conn) error) error 
 
 func (c *conn) Query(ctx context.Context, sqlText, database string, limit, offset int) (*driver.QueryResult, error) {
 	page := driver.PrepareQueryPage(sqlText, limit, offset)
-	database = strings.TrimSpace(database)
 	var result *driver.QueryResult
-	err := c.withSession(ctx, func(session *sql.Conn) error {
-		if database != "" && database != c.database {
-			if _, err := session.ExecContext(ctx, clickhouseUse(database)); err != nil {
-				return err
-			}
-			defer func() {
-				if c.database != "" {
-					_, _ = session.ExecContext(ctx, clickhouseUse(c.database))
-				}
-			}()
+	err := c.withSessionIn(ctx, database, func(session *sql.Conn) error {
+		if driver.StatementVerb(sqlText) == "USE" {
+			defer sqlutil.DiscardSession(session)
 		}
 		var err error
 		result, err = sqlutil.Query(ctx, session, page.SQL, page.MaxRows)
@@ -142,18 +167,9 @@ func (c *conn) WithSession(ctx context.Context, database string, fn func(driver.
 	if fn == nil {
 		return fmt.Errorf("session callback is required")
 	}
-	database = strings.TrimSpace(database)
-	return c.withSession(ctx, func(session *sql.Conn) error {
-		if database != "" && database != c.database {
-			if _, err := session.ExecContext(ctx, clickhouseUse(database)); err != nil {
-				return err
-			}
-			defer func() {
-				if c.database != "" {
-					_, _ = session.ExecContext(ctx, clickhouseUse(c.database))
-				}
-			}()
-		}
+	return c.withSessionIn(ctx, database, func(session *sql.Conn) error {
+		// A script may leave SET, USE or temporary tables behind.
+		defer sqlutil.DiscardSession(session)
 		return fn(sqlutil.ScriptConn{DB: session, Tx: clickhouseInTransaction})
 	})
 }
@@ -165,10 +181,6 @@ func clickhouseInTransaction(ctx context.Context, session *sql.Conn) (bool, erro
 		return false, nil
 	}
 	return n != 0, nil
-}
-
-func clickhouseUse(database string) string {
-	return "USE " + sqlutil.QuoteClickHouse(database)
 }
 
 func (c *conn) Databases(ctx context.Context) ([]string, error) {
@@ -591,5 +603,5 @@ func clickhouseObjectType(engine string) string {
 }
 
 func (c *conn) Close() error {
-	return c.db.Close()
+	return errors.Join(c.others.Close(), c.db.Close())
 }

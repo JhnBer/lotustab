@@ -58,12 +58,6 @@ func TestClickhouseObjectType(t *testing.T) {
 	}
 }
 
-func TestClickhouseUse(t *testing.T) {
-	if got := clickhouseUse("analytics"); got != "USE `analytics`" {
-		t.Fatalf("got %q", got)
-	}
-}
-
 func TestClickhouseLiteral(t *testing.T) {
 	tests := []struct {
 		in   any
