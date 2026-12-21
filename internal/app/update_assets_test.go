@@ -7,6 +7,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/wailsapp/wails/v3/pkg/updater"
@@ -130,6 +131,41 @@ func TestAttachChecksumAndDownloadUseAssetAPI(t *testing.T) {
 	}
 	if buf.String() != "zip-bytes" || written != 9 || total != 9 {
 		t.Fatalf("download %q written %d/%d", buf.String(), written, total)
+	}
+}
+
+func TestAttachChecksumFailsWithoutUsableDigest(t *testing.T) {
+	const digest = "1d84f09f5d4746e95ed83750c58c9eb9c0618772505bd8b650846f719a21cd7e"
+	const withSums = `{"assets":[{"id":7,"name":"SHA256SUMS"},{"id":9,"name":"app.zip"}]}`
+	tests := []struct {
+		name, tag, release, sums, want string
+	}{
+		{"no tag", "", withSums, digest + "  app.zip\n", "no tag"},
+		{"no sums file", "v1", `{"assets":[{"id":9,"name":"app.zip"}]}`, "", "has no SHA256SUMS"},
+		{"no entry", "v1", withSums, digest + "  other.zip\n", "no entry for app.zip"},
+		{"empty sums file", "v1", withSums, "", "no entry for app.zip"},
+		{"short digest", "v1", withSums, "1d84  app.zip\n", "malformed digest"},
+		{"not hex", "v1", withSums, "zz  app.zip\n", "malformed digest"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			api := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if strings.HasSuffix(r.URL.Path, "/releases/assets/7") {
+					io.WriteString(w, tt.sums)
+					return
+				}
+				io.WriteString(w, tt.release)
+			}))
+			defer api.Close()
+			rel := &updater.Release{
+				Artifact: updater.Artifact{Filename: "app.zip"},
+				Metadata: map[string]any{"github.release.tag": tt.tag},
+			}
+			err := (&liveGitHubProvider{apiBase: api.URL}).attachChecksum(context.Background(), rel)
+			if err == nil || !strings.Contains(err.Error(), tt.want) {
+				t.Fatalf("err = %v, want %q", err, tt.want)
+			}
+		})
 	}
 }
 

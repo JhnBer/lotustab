@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -107,17 +108,19 @@ func (p *liveGitHubProvider) Download(ctx context.Context, r *updater.Release, d
 	}
 }
 
+// attachChecksum sets the digest the updater must verify. Wails installs a
+// release without Verification unchecked, so a missing checksum is an error.
 func (p *liveGitHubProvider) attachChecksum(ctx context.Context, rel *updater.Release) error {
 	tag, _ := rel.Metadata["github.release.tag"].(string)
 	if tag == "" || rel.Artifact.Filename == "" {
-		return nil
+		return errors.New("github: cannot verify update: release has no tag or file name")
 	}
 	id, err := p.checksumAssetID(ctx, tag)
 	if err != nil {
 		return fmt.Errorf("github: load checksum sidecar: %w", err)
 	}
 	if id == 0 {
-		return nil
+		return fmt.Errorf("github: cannot verify update: release %s has no %s", tag, checksumAssetName)
 	}
 	body, err := p.openAsset(ctx, id)
 	if err != nil {
@@ -132,11 +135,12 @@ func (p *liveGitHubProvider) attachChecksum(ctx context.Context, rel *updater.Re
 	if err != nil {
 		return fmt.Errorf("github: load checksum sidecar: %w", err)
 	}
-	if digest != nil {
-		rel.Verification = &updater.Verification{
-			DigestAlgo: "sha256",
-			Digest:     digest,
-		}
+	if digest == nil {
+		return fmt.Errorf("github: cannot verify update: %s has no entry for %s", checksumAssetName, rel.Artifact.Filename)
+	}
+	rel.Verification = &updater.Verification{
+		DigestAlgo: "sha256",
+		Digest:     digest,
 	}
 	return nil
 }
@@ -258,6 +262,9 @@ func parseChecksumLine(body, target string) ([]byte, error) {
 		digest, err := hex.DecodeString(fields[0])
 		if err != nil {
 			return nil, fmt.Errorf("malformed digest for %s: %w", target, err)
+		}
+		if len(digest) != sha256.Size {
+			return nil, fmt.Errorf("malformed digest for %s: %d bytes, want %d", target, len(digest), sha256.Size)
 		}
 		return digest, nil
 	}

@@ -111,9 +111,8 @@ jobs:
           : > release/SHA256SUMS
           for dir in dist/lotustab-*; do
             [ -d "$dir" ] || continue
-            if [ -f "$dir/SHA256SUMS" ]; then
-              cat "$dir/SHA256SUMS" >> release/SHA256SUMS
-            fi
+            # The in-app updater refuses files without a checksum: fail if one is missing.
+            cat "$dir/SHA256SUMS" >> release/SHA256SUMS
             shopt -s nullglob
             for f in "$dir"/lotustab-*; do
               mv "$f" release/
