@@ -292,6 +292,7 @@
     "selectConnection": "选择一个连接以开始查询。",
     "openConnections": "打开连接",
     "connectToQuery": "连接此数据库以开始查询。",
+    "connectFailed": "无法连接到 {name}",
     "connecting": "正在连接",
     "running": "正在运行查询",
     "loadingTab": "正在加载标签页",

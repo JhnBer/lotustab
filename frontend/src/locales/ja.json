@@ -292,6 +292,7 @@
     "selectConnection": "クエリを始める接続を選択してください。",
     "openConnections": "接続を開く",
     "connectToQuery": "クエリを始めるにはこのデータベースに接続してください。",
+    "connectFailed": "{name} に接続できませんでした",
     "connecting": "接続中",
     "running": "クエリを実行中",
     "loadingTab": "タブを読み込み中",

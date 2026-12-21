@@ -118,6 +118,10 @@ const selectedOffline = computed(() => {
   return Boolean(id && !connections.isConnected(id) && !connections.isConnecting(id));
 });
 
+const connectError = computed(() =>
+  selectedOffline.value ? connections.connectErrors[connections.selectedId] : undefined,
+);
+
 const profileMountedIds = computed(() => new Set(queries.mountedTabIds(connections.selectedId ?? "")));
 const profileTableTabs = computed(() =>
   queries.tabs.filter(
@@ -207,6 +211,26 @@ function onDatabase(tabId: string, value: string) {
       <RouterLink to="/connections" class="text-foreground hover:underline">
         {{ t('query.openConnections') }}
       </RouterLink>
+    </div>
+
+    <div
+      v-else-if="connectError"
+      role="alert"
+      class="flex flex-1 flex-col items-center justify-center gap-3 overflow-hidden p-8 text-sm"
+    >
+      <span class="font-medium">{{ t('query.connectFailed', { name: connections.selected?.name ?? '' }) }}</span>
+      <p class="text-destructive max-h-40 max-w-lg overflow-auto text-center text-xs break-words whitespace-pre-wrap select-text">
+        {{ connectError }}
+      </p>
+      <div class="flex gap-2">
+        <Button size="sm" @click="connections.selected && connect(connections.selected, { openFirst: true })">
+          <Plug class="size-3.5" />
+          {{ t('common.connect') }}
+        </Button>
+        <Button size="sm" variant="outline" @click="delete connections.connectErrors[connections.selectedId]">
+          {{ t('common.close') }}
+        </Button>
+      </div>
     </div>
 
     <div

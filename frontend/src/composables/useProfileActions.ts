@@ -11,6 +11,8 @@ export type ConnectOptions = {
   cancelIfConnecting?: boolean;
   /** Select the profile, open a query tab, and navigate to /query. */
   openQuery?: boolean;
+  /** Open the query tab before connecting: the workspace shows the progress and the error. */
+  openFirst?: boolean;
   /** Navigate to /query after a successful connect. */
   navigate?: boolean;
 };
@@ -55,6 +57,9 @@ export function useProfileActions() {
       connections.cancelConnect(profile.id);
       return;
     }
+    if (options?.openFirst) {
+      activateProfile(profile, { openTab: true });
+    }
     try {
       await connections.connect(profile.id);
       if (!connections.isConnected(profile.id)) {
@@ -71,6 +76,12 @@ export function useProfileActions() {
     } catch (err) {
       if (isCanceled(err)) {
         return;
+      }
+      if (options?.openFirst) {
+        connections.connectErrors[profile.id] = errorMessage(err);
+        if (connections.selectedId === profile.id && router.currentRoute.value.path === "/query") {
+          return;
+        }
       }
       toast.error(errorMessage(err), { copy: true });
     }

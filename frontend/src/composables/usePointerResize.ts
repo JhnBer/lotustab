@@ -30,12 +30,12 @@ export function usePointerResize<T extends Record<string, unknown> = Record<stri
     }
   }
 
-  function start(event: PointerEvent, extra: T) {
+  function start(event: PointerEvent, extra: T, cursor = opts.cursor) {
     event.preventDefault();
     event.stopPropagation();
     drag = { ...extra, startX: event.clientX, startY: event.clientY };
     dragging.value = true;
-    document.body.style.cursor = opts.cursor ?? "col-resize";
+    document.body.style.cursor = cursor ?? "col-resize";
     document.body.style.userSelect = "none";
     window.addEventListener("pointermove", onMove);
     window.addEventListener("pointerup", stop);

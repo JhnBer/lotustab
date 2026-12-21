@@ -33,6 +33,7 @@ import { Kbd } from "@/components/ui/kbd";
 import { useConnectionDialog } from "@/composables/useConnectionDialog";
 import { useExportData } from "@/composables/useExportData";
 import { useImportData } from "@/composables/useImportData";
+import { usePointerResize } from "@/composables/usePointerResize";
 import { useProfileActions } from "@/composables/useProfileActions";
 import ConnectionDialog from "@/features/connections/ConnectionDialog.vue";
 import { tabCatalog } from "@/features/editor/sql/catalogCache";
@@ -40,6 +41,7 @@ import { matchParts, rank } from "@/features/search/match";
 import { connBg, connText } from "@/lib/colors";
 import { createDoubleShift } from "@/lib/doubleShift";
 import { errorMessage, isCanceled } from "@/lib/errors";
+import { readJson, writeJson } from "@/lib/persist";
 import type { ShortcutId } from "@/lib/shortcuts";
 import type { Profile, TableInfo } from "@/lib/wails";
 import { useConnectionsStore } from "@/stores/connections";
@@ -203,7 +205,7 @@ function connectionItem(profile: Profile): Item {
       if (connected) {
         activateProfile(profile);
       } else {
-        void connect(profile, { openQuery: true, cancelIfConnecting: false });
+        void connect(profile, { openFirst: true, cancelIfConnecting: false });
       }
     },
   };
@@ -358,6 +360,51 @@ function wrapUp(event: KeyboardEvent) {
   listbox.value?.highlightItem(last);
 }
 
+// --- Size
+
+type Size = { width: number; height: number };
+
+const SIZE_KEY = "lotustab.searchSize";
+const MIN_SIZE: Size = { width: 420, height: 260 };
+/** x: how the width follows the pointer; y: whether the height does. */
+const HANDLES = [
+  { x: -1, y: 0, cursor: "ew-resize", class: "inset-y-0 left-0 w-1.5" },
+  { x: 1, y: 0, cursor: "ew-resize", class: "inset-y-0 right-0 w-1.5" },
+  { x: 0, y: 1, cursor: "ns-resize", class: "inset-x-0 bottom-0 h-1.5" },
+  { x: -1, y: 1, cursor: "nesw-resize", class: "bottom-0 left-0 size-3.5" },
+  { x: 1, y: 1, cursor: "nwse-resize", class: "right-0 bottom-0 size-3.5" },
+];
+
+function storedSize(): Size | null {
+  const value = readJson<Partial<Size> | null>(SIZE_KEY, null);
+  return typeof value?.width === "number" && typeof value.height === "number"
+    ? { width: value.width, height: value.height }
+    : null;
+}
+
+/** Null until the user resizes: the height then follows the results. */
+const size = ref<Size | null>(storedSize());
+
+const { start: startResize } = usePointerResize<{ from: Size; handle: (typeof HANDLES)[number] }>({
+  onMove(event, { startX, startY, from, handle }) {
+    size.value = {
+      // The panel is centered, so each side takes half of the change.
+      width: Math.max(MIN_SIZE.width, from.width + (event.clientX - startX) * handle.x * 2),
+      height: Math.max(MIN_SIZE.height, from.height + (event.clientY - startY) * handle.y),
+    };
+  },
+  onEnd: () => writeJson(SIZE_KEY, size.value),
+});
+
+function onResizeStart(event: PointerEvent, handle: (typeof HANDLES)[number]) {
+  const panel = (event.currentTarget as HTMLElement).closest<HTMLElement>('[role="dialog"]');
+  if (event.button !== 0 || !panel) {
+    return;
+  }
+  // The shown size: CSS may cap the stored one to the window.
+  startResize(event, { from: { width: panel.offsetWidth, height: panel.offsetHeight }, handle }, handle.cursor);
+}
+
 async function select(item: Item) {
   open.value = false;
   // Let the dialog release focus before the action opens something else.
@@ -367,21 +414,23 @@ async function select(item: Item) {
 </script>
 
 <template>
-  <Dialog v-model:open="open">
+  <!-- Not modal: no backdrop, the workspace behind stays visible and clickable. -->
+  <Dialog v-model:open="open" :modal="false">
     <DialogContent
       :show-close-button="false"
       :aria-describedby="undefined"
-      class="top-[12vh] translate-y-0 gap-0 overflow-hidden p-0 shadow-2xl sm:max-w-[680px]"
+      class="top-[12vh] flex max-h-[calc(88vh-1rem)] w-[680px] translate-y-0 flex-col gap-0 overflow-hidden p-0 shadow-2xl sm:max-w-[calc(100%-2rem)]"
+      :style="size ? { width: `${size.width}px`, height: `${size.height}px` } : undefined"
       @open-auto-focus.prevent
     >
       <DialogTitle class="sr-only">{{ t('search.title') }}</DialogTitle>
       <ListboxRoot
         ref="listbox"
         highlight-on-hover
-        class="min-w-0"
+        class="flex min-h-0 min-w-0 flex-1 flex-col"
         @leave="listbox?.highlightFirstItem()"
       >
-        <div class="flex gap-0.5 overflow-x-auto p-2">
+        <div class="flex shrink-0 gap-0.5 overflow-x-auto p-2">
           <button
             v-for="id in SCOPES"
             :key="id"
@@ -397,7 +446,7 @@ async function select(item: Item) {
           </button>
         </div>
 
-        <div class="flex h-12 items-center gap-2.5 border-y px-4.5" @keydown.up.capture="wrapUp">
+        <div class="flex h-12 shrink-0 items-center gap-2.5 border-y px-4.5" @keydown.up.capture="wrapUp">
           <Search class="text-muted-foreground size-4 shrink-0" />
           <ListboxFilter
             v-model="query"
@@ -415,7 +464,11 @@ async function select(item: Item) {
           <Kbd>Esc</Kbd>
         </div>
 
-        <ListboxContent class="max-h-[min(26rem,60vh)] overflow-y-auto p-2" @pointermove="moved = true">
+        <ListboxContent
+          class="min-h-0 flex-1 overflow-y-auto p-2"
+          :class="size ? '' : 'max-h-[min(26rem,60vh)]'"
+          @pointermove="moved = true"
+        >
           <ListboxGroup v-for="group in groups" :key="group.key" class="not-first:mt-1.5">
             <ListboxGroupLabel
               class="text-muted-foreground flex h-7 items-center px-2.5 text-xs font-medium"
@@ -478,7 +531,7 @@ async function select(item: Item) {
           </template>
         </ListboxContent>
 
-        <div class="text-muted-foreground flex h-10 items-center gap-1.5 border-t px-4.5 text-xs">
+        <div class="text-muted-foreground flex h-10 shrink-0 items-center gap-1.5 border-t px-4.5 text-xs">
           <Kbd>Tab</Kbd>
           <span class="flex-1">{{ t('search.nextSection') }}</span>
           <template v-if="groups.length > 0">
@@ -487,6 +540,16 @@ async function select(item: Item) {
           </template>
         </div>
       </ListboxRoot>
+      <div
+        v-for="handle in HANDLES"
+        :key="handle.class"
+        aria-hidden="true"
+        class="absolute z-10 touch-none"
+        :class="handle.class"
+        :style="{ cursor: handle.cursor }"
+        @mousedown.prevent
+        @pointerdown="onResizeStart($event, handle)"
+      />
     </DialogContent>
   </Dialog>
   <ConnectionDialog v-model:open="dialogOpen" :profile="editing" />

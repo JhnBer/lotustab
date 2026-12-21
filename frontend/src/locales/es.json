@@ -292,6 +292,7 @@
     "selectConnection": "Selecciona una conexión para empezar a consultar.",
     "openConnections": "Abrir conexiones",
     "connectToQuery": "Conecta esta base de datos para empezar a consultar.",
+    "connectFailed": "No se pudo conectar a {name}",
     "connecting": "Conectando",
     "running": "Ejecutando consulta",
     "loadingTab": "Cargando pestaña",

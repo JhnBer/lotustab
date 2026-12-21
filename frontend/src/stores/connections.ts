@@ -28,6 +28,8 @@ export const useConnectionsStore = defineStore("connections", () => {
   const storedSelected = readJson<unknown>(SELECTED_KEY, "");
   const selectedId = ref(typeof storedSelected === "string" ? storedSelected : "");
   const connectingIds = ref<string[]>([]);
+  /** Why opening a connection failed, by profile id. The workspace shows it. */
+  const connectErrors = ref<Record<string, string>>({});
   const pendingConnect = new Map<string, { cancel: () => void; promise: Promise<void> }>();
   const loading = ref(false);
   const error = ref("");
@@ -98,6 +100,9 @@ export const useConnectionsStore = defineStore("connections", () => {
     const ids = next ?? [];
     const prev = connectedIds.value;
     connectedIds.value = ids;
+    for (const id of ids) {
+      delete connectErrors.value[id];
+    }
     const still = new Set(ids);
     for (const id of prev) {
       if (!still.has(id)) {
@@ -199,6 +204,7 @@ export const useConnectionsStore = defineStore("connections", () => {
       return pending.promise;
     }
     connectingIds.value = [...connectingIds.value, id];
+    delete connectErrors.value[id];
     const call = ConnectionsService.Connect(id);
     const work = (async () => {
       try {
@@ -303,6 +309,7 @@ export const useConnectionsStore = defineStore("connections", () => {
     recentIds,
     selectedId,
     connectingIds,
+    connectErrors,
     loading,
     error,
     selected,

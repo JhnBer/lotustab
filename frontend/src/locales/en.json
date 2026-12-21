@@ -292,6 +292,7 @@
     "selectConnection": "Select a connection to start querying.",
     "openConnections": "Open connections",
     "connectToQuery": "Connect this database to start querying.",
+    "connectFailed": "Could not connect to {name}",
     "connecting": "Connecting",
     "running": "Running query",
     "loadingTab": "Loading tab",
