@@ -305,6 +305,7 @@ export const useExplorerStore = defineStore("explorer", () => {
   }
 
   return {
+    slices,
     profileId,
     databases,
     tablesByDb,

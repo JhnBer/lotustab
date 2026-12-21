@@ -473,6 +473,7 @@ export const useWorkspaceStore = defineStore("query", () => {
     coldMountId,
     selectTab,
     activateProfile,
+    recentTabIds,
     openForProfile,
     add,
     openTable,

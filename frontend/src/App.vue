@@ -31,6 +31,7 @@ import { useWorkspaceShortcuts } from "@/composables/useWorkspaceShortcuts";
 import HostKeyDialog from "@/features/connections/HostKeyDialog.vue";
 import ExportDataDialog from "@/features/export/ExportDataDialog.vue";
 import ImportDataDialog from "@/features/import/ImportDataDialog.vue";
+import SearchEverywhere from "@/features/search/SearchEverywhere.vue";
 import { errorMessage } from "@/lib/errors";
 import { startUsageStats } from "@/lib/usageStats";
 import { WindowsService } from "@/lib/wails";
@@ -55,7 +56,7 @@ const {
   presetDatabase: importDatabase,
   openImportData,
 } = useImportData();
-useWorkspaceShortcuts();
+const { runShortcut } = useWorkspaceShortcuts();
 useBlockHistoryBackspace();
 const titlebarHeight = useTitleBarHeight();
 
@@ -219,6 +220,7 @@ onMounted(async () => {
         :profile-id="importProfileId"
         :database="importDatabase"
       />
+      <SearchEverywhere :run-shortcut="runShortcut" />
     </template>
   </div>
 </template>

@@ -1,6 +1,6 @@
 import { useEventListener } from "@vueuse/core";
 import { useRoute, useRouter } from "vue-router";
-import { matchWorkspaceShortcut } from "@/lib/shortcuts";
+import { matchWorkspaceShortcut, type ShortcutId } from "@/lib/shortcuts";
 import { useProfileActions } from "@/composables/useProfileActions";
 import { useConnectionsStore } from "@/stores/connections";
 import { isTableTab, useQueryStore } from "@/stores/query";
@@ -57,12 +57,7 @@ export function useWorkspaceShortcuts() {
     await openInNewWindow(profile);
   }
 
-  useEventListener("keydown", (event: KeyboardEvent) => {
-    const id = matchWorkspaceShortcut(event);
-    if (!id) {
-      return;
-    }
-    event.preventDefault();
+  function runShortcut(id: ShortcutId) {
     switch (id) {
       case "tab.next":
         cycleTab(1);
@@ -89,7 +84,16 @@ export function useWorkspaceShortcuts() {
         void newWindow();
         break;
     }
+  }
+
+  useEventListener("keydown", (event: KeyboardEvent) => {
+    const id = matchWorkspaceShortcut(event);
+    if (!id) {
+      return;
+    }
+    event.preventDefault();
+    runShortcut(id);
   });
 
-  return { cycleTab, newQueryTab, newWindow };
+  return { cycleTab, newQueryTab, newWindow, runShortcut };
 }

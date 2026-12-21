@@ -39,6 +39,11 @@ const { t } = useI18n();
               </SidebarMenuButton>
             </SidebarMenuItem>
             <SidebarMenuItem>
+              <SidebarMenuButton as-child :is-active="route.path === '/settings/search'">
+                <RouterLink to="/settings/search">{{ t('settings.quickSearch') }}</RouterLink>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+            <SidebarMenuItem>
               <SidebarMenuButton as-child :is-active="route.path === '/settings/shortcuts'">
                 <RouterLink to="/settings/shortcuts">{{ t('settings.shortcuts') }}</RouterLink>
               </SidebarMenuButton>

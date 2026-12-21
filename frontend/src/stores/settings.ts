@@ -35,6 +35,7 @@ const ENABLE_DB_CHOICE_KEY = "lotustab.enableDatabaseChoice";
 const TAB_LAYOUT_KEY = "lotustab.tabLayout";
 const QUERY_TIMEOUT_KEY = "lotustab.queryTimeout";
 const DELETE_ON_ABORT_KEY = "lotustab.deleteOnAbortExport";
+const MARK_OFFLINE_KEY = "lotustab.markOfflineInSearch";
 const CELL_COPY_LAYOUT_KEY = "lotustab.cellCopyLayout";
 const USE_CUSTOM_CELL_DELIMITER_KEY = "lotustab.useCustomCellDelimiter";
 const USE_CUSTOM_ROW_DELIMITER_KEY = "lotustab.useCustomRowDelimiter";
@@ -93,6 +94,10 @@ function readQueryTimeout(): number {
 
 function readDeleteOnAbortExport(): boolean {
   return localStorage.getItem(DELETE_ON_ABORT_KEY) !== "false";
+}
+
+function readMarkOfflineInSearch(): boolean {
+  return localStorage.getItem(MARK_OFFLINE_KEY) !== "false";
 }
 
 function readCellCopyLayout(): CellCopyLayout {
@@ -160,6 +165,7 @@ type SettingsPayload = {
   tabLayout: TabLayout;
   queryTimeoutSeconds: number;
   deleteOnAbortExport: boolean;
+  markOfflineInSearch: boolean;
   cellCopyLayout: CellCopyLayout;
   useCustomCellDelimiter: boolean;
   useCustomRowDelimiter: boolean;
@@ -182,6 +188,7 @@ export const useSettingsStore = defineStore("settings", () => {
   const tabLayout = ref(readTabLayout());
   const queryTimeoutSeconds = ref(readQueryTimeout());
   const deleteOnAbortExport = ref(readDeleteOnAbortExport());
+  const markOfflineInSearch = ref(readMarkOfflineInSearch());
   const cellCopyLayout = ref(readCellCopyLayout());
   const useCustomCellDelimiter = ref(readUseCustomCellDelimiter());
   const useCustomRowDelimiter = ref(readUseCustomRowDelimiter());
@@ -204,6 +211,7 @@ export const useSettingsStore = defineStore("settings", () => {
       tabLayout: tabLayout.value,
       queryTimeoutSeconds: queryTimeoutSeconds.value,
       deleteOnAbortExport: deleteOnAbortExport.value,
+      markOfflineInSearch: markOfflineInSearch.value,
       cellCopyLayout: cellCopyLayout.value,
       useCustomCellDelimiter: useCustomCellDelimiter.value,
       useCustomRowDelimiter: useCustomRowDelimiter.value,
@@ -227,6 +235,7 @@ export const useSettingsStore = defineStore("settings", () => {
     localStorage.setItem(TAB_LAYOUT_KEY, tabLayout.value);
     localStorage.setItem(QUERY_TIMEOUT_KEY, String(queryTimeoutSeconds.value));
     localStorage.setItem(DELETE_ON_ABORT_KEY, String(deleteOnAbortExport.value));
+    localStorage.setItem(MARK_OFFLINE_KEY, String(markOfflineInSearch.value));
     localStorage.setItem(CELL_COPY_LAYOUT_KEY, cellCopyLayout.value);
     localStorage.setItem(USE_CUSTOM_CELL_DELIMITER_KEY, String(useCustomCellDelimiter.value));
     localStorage.setItem(USE_CUSTOM_ROW_DELIMITER_KEY, String(useCustomRowDelimiter.value));
@@ -271,6 +280,10 @@ export const useSettingsStore = defineStore("settings", () => {
         typeof next.deleteOnAbortExport === "boolean"
           ? next.deleteOnAbortExport
           : deleteOnAbortExport.value,
+      markOfflineInSearch:
+        typeof next.markOfflineInSearch === "boolean"
+          ? next.markOfflineInSearch
+          : markOfflineInSearch.value,
       cellCopyLayout: isCellCopyLayout(next.cellCopyLayout) ? next.cellCopyLayout : cellCopyLayout.value,
       useCustomCellDelimiter:
         typeof next.useCustomCellDelimiter === "boolean"
@@ -349,6 +362,7 @@ export const useSettingsStore = defineStore("settings", () => {
       tabLayout.value === layout &&
       queryTimeoutSeconds.value === timeout &&
       deleteOnAbortExport.value === deleteOnAbort &&
+      markOfflineInSearch.value === next.markOfflineInSearch &&
       cellCopyLayout.value === copyLayout &&
       useCustomCellDelimiter.value === customCell &&
       useCustomRowDelimiter.value === customRow &&
@@ -371,6 +385,7 @@ export const useSettingsStore = defineStore("settings", () => {
     tabLayout.value = layout;
     queryTimeoutSeconds.value = timeout;
     deleteOnAbortExport.value = deleteOnAbort;
+    markOfflineInSearch.value = next.markOfflineInSearch;
     cellCopyLayout.value = copyLayout;
     useCustomCellDelimiter.value = customCell;
     useCustomRowDelimiter.value = customRow;
@@ -439,6 +454,14 @@ export const useSettingsStore = defineStore("settings", () => {
       return;
     }
     deleteOnAbortExport.value = on;
+    commit();
+  }
+
+  function setMarkOfflineInSearch(on: boolean) {
+    if (markOfflineInSearch.value === on) {
+      return;
+    }
+    markOfflineInSearch.value = on;
     commit();
   }
 
@@ -544,6 +567,7 @@ export const useSettingsStore = defineStore("settings", () => {
     tabLayout,
     queryTimeoutSeconds,
     deleteOnAbortExport,
+    markOfflineInSearch,
     cellCopyLayout,
     useCustomCellDelimiter,
     useCustomRowDelimiter,
@@ -563,6 +587,7 @@ export const useSettingsStore = defineStore("settings", () => {
     setTabLayout,
     setQueryTimeout,
     setDeleteOnAbortExport,
+    setMarkOfflineInSearch,
     setCellCopyLayout,
     setUseCustomCellDelimiter,
     setUseCustomRowDelimiter,

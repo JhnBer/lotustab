@@ -3,6 +3,7 @@ import ConnectionsPage from "@/features/connections/ConnectionsPage.vue";
 import QueryWorkspace from "@/features/editor/QueryWorkspace.vue";
 import ValueInspectorPage from "@/features/results/ValueInspectorPage.vue";
 import SettingsPage from "@/features/settings/SettingsPage.vue";
+import SearchSettingsPage from "@/features/settings/SearchSettingsPage.vue";
 import ShortcutsPage from "@/features/settings/ShortcutsPage.vue";
 import AboutPage from "@/features/settings/AboutPage.vue";
 import TransfersPage from "@/features/transfers/TransfersPage.vue";
@@ -39,6 +40,12 @@ export const router = createRouter({
       path: "/settings",
       name: "settings",
       component: SettingsPage,
+      meta: { titleKey: "nav.settings" },
+    },
+    {
+      path: "/settings/search",
+      name: "settings-search",
+      component: SearchSettingsPage,
       meta: { titleKey: "nav.settings" },
     },
     {
