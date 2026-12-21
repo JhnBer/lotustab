@@ -68,6 +68,7 @@ export type {
   QueryBatch,
   QueryResult,
   RowEdit,
+  SQLSyntax,
   StatementResult,
   TableBrowseRequest,
   TableBrowseResult,
@@ -118,6 +119,7 @@ const postgres: DriverInfo = {
   displayName: "PostgreSQL",
   columnTypes: null,
   importFormats: null,
+  syntax: null,
   connectionSpec: [
     {
       key: "host",
@@ -243,6 +245,7 @@ const mysql: DriverInfo = {
   displayName: "MySQL",
   columnTypes: null,
   importFormats: ["sql"],
+  syntax: null,
   connectionSpec: [
     ...(hostFields("3306", "root") ?? []),
     {
@@ -275,6 +278,7 @@ const clickhouse: DriverInfo = {
   displayName: "ClickHouse",
   columnTypes: null,
   importFormats: null,
+  syntax: null,
   connectionSpec: [
     ...(hostFields("9000", "default", "default") ?? []),
     {

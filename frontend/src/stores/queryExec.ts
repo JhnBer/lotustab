@@ -3,6 +3,7 @@ import { translate } from "@/i18n";
 import { errorMessage, isCanceled } from "@/lib/errors";
 import { QueryService } from "@/lib/wails";
 import type { QueryBatch, QueryResult, StatementResult } from "@/lib/wails";
+import { invalidateCatalog, mayChangeSchema } from "@/features/editor/sql/catalogCache";
 import type { QueryTab } from "@/features/editor/tabs";
 import { useConnectionsStore } from "@/stores/connections";
 import { useExplorerStore } from "@/stores/explorer";
@@ -20,7 +21,8 @@ type QueryProgress = {
 
 let listening = false;
 
-function queryExecuteDatabase(tab: QueryTab): string {
+/** The database a tab's query runs in; empty means the profile's own. */
+export function queryExecuteDatabase(tab: QueryTab): string {
   const settings = useSettingsStore();
   if (!settings.showAllDatabases) {
     return useExplorerStore().activeDatabase || "";
@@ -149,6 +151,10 @@ export function createQueryExec(ctx: QueryStoreCtx) {
       tab.result = null;
       tab.error = errorMessage(err);
     } finally {
+      // Also after an error: a script may have run in part.
+      if (mayChangeSchema(sql)) {
+        invalidateCatalog(tab.profileId);
+      }
       if (ctx.inflight.get(id) === pending) {
         ctx.inflight.delete(id);
         tab.running = false;

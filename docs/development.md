@@ -87,6 +87,12 @@ Unit tests need no database:
 go test ./internal/...          # or: wails3 task test
 ```
 
+Query editor completion (`frontend/src/features/editor/sql/`) has its own tests, run by Node 22.18+ without extra packages:
+
+```bash
+npm --prefix frontend test
+```
+
 ### Integration tests
 
 Files with the `integration` build tag run against a real database and are skipped by a plain `go test`. Test names start with `TestIntegration`.

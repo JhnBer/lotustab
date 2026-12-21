@@ -70,6 +70,7 @@ func (r *Registry) Infos() []DriverInfo {
 			ConnectionSpec: d.ConnectionSpec(),
 			ColumnTypes:    d.ColumnTypes(),
 			ImportFormats:  ImportFormatsOf(d),
+			Syntax:         SyntaxOf(d),
 		})
 	}
 	return out

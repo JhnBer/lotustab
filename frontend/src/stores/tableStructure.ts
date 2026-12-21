@@ -8,6 +8,7 @@ import {
   structureDrafts,
   type DraftColumn,
 } from "@/features/results/structure";
+import { invalidateCatalog } from "@/features/editor/sql/catalogCache";
 import { useConnectionsStore } from "@/stores/connections";
 import type { QueryStoreCtx } from "@/stores/queryContext";
 import type { TableTab } from "@/features/editor/tabs";
@@ -149,6 +150,7 @@ export function createTableStructure(ctx: QueryStoreCtx) {
       name: tab.name,
       draft: structureDrafts(tab.structureDraft),
     });
+    invalidateCatalog(tab.profileId);
     clearBrowse(tab);
     const dataTab = ctx.tabs.value.find(
       (t): t is TableTab =>

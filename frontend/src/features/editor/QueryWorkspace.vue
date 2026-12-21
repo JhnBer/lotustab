@@ -15,6 +15,9 @@ import {
   ResizablePanel,
   ResizablePanelGroup,
 } from "@/components/ui/resizable";
+import { tabCatalog } from "@/features/editor/sql/catalogCache";
+import type { SqlCatalog } from "@/features/editor/sql/completion";
+import { sqlLanguageFor } from "@/features/editor/sql/dialect";
 import SqlEditor from "@/features/editor/SqlEditor.vue";
 import WorkspaceTabBar from "@/features/editor/WorkspaceTabBar.vue";
 import ResultsTable from "@/features/results/ResultsTable.vue";
@@ -24,6 +27,7 @@ import TablePager from "@/features/results/TablePager.vue";
 import { useConnectionsStore } from "@/stores/connections";
 import { useExplorerStore } from "@/stores/explorer";
 import { isQueryTab, isTableTab, useQueryStore, type QueryTab, type TableTab } from "@/stores/query";
+import { queryExecuteDatabase } from "@/stores/queryExec";
 import { useSettingsStore } from "@/stores/settings";
 
 const NONE = "__none__";
@@ -127,6 +131,18 @@ const profileQueryTabs = computed(() =>
       isQueryTab(t) && t.profileId === connections.selectedId && profileMountedIds.value.has(t.id),
   ),
 );
+
+// Only tabs of the selected profile are mounted.
+const sqlLanguage = computed(() => sqlLanguageFor(connections.driverById(connections.selected?.driverId ?? "")));
+
+/** Completion looks where the query would run. */
+function catalogFor(tab: QueryTab): SqlCatalog {
+  return tabCatalog(
+    tab.profileId,
+    () => queryExecuteDatabase(tab),
+    () => connections.isConnected(tab.profileId),
+  );
+}
 
 watch(
   () => connections.selectedId,
@@ -274,6 +290,8 @@ function onDatabase(tabId: string, value: string) {
           <SqlEditor
             class="min-h-0 flex-1"
             :ref="(el) => bindEditor(tab.id, el)"
+            :language="sqlLanguage"
+            :catalog="catalogFor(tab)"
             :model-value="tab.sql"
             @update:model-value="queries.setSql(tab.id, $event)"
             @run="run"

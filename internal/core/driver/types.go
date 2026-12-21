@@ -229,6 +229,8 @@ type DriverInfo struct {
 	ColumnTypes    []string `json:"columnTypes"`
 	// ImportFormats lists file formats the driver can import; empty means none.
 	ImportFormats []string `json:"importFormats"`
+	// Syntax describes the engine's SQL to the query editor; nil means standard SQL.
+	Syntax *SQLSyntax `json:"syntax"`
 }
 
 // Param returns a connection parameter or a default.

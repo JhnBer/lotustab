@@ -4,6 +4,7 @@ import { watchDebounced } from "@vueuse/core";
 import { errorMessage, isCanceled } from "@/lib/errors";
 import { readJson, writeJson } from "@/lib/persist";
 import { ConnectionsService, QueryService, type TableInfo } from "@/lib/wails";
+import { invalidateCatalog } from "@/features/editor/sql/catalogCache";
 import { SEARCH_TABLES_LIMIT, sortDatabases } from "@/features/explorer/catalogRows";
 
 export { filterTables, groupTables, SEARCH_TABLES_LIMIT, tableDatabase } from "@/features/explorer/catalogRows";
@@ -282,6 +283,7 @@ export const useExplorerStore = defineStore("explorer", () => {
     if (!id) {
       return;
     }
+    invalidateCatalog(id);
     const currentSlice = sliceOf(id);
     const expandedDbs = Object.keys(currentSlice.expanded).filter((db) => currentSlice.expanded[db]);
     const keepActive = currentSlice.activeDatabase;

@@ -102,6 +102,11 @@ export interface DriverInfo {
      * ImportFormats lists file formats the driver can import; empty means none.
      */
     "importFormats": string[] | null;
+
+    /**
+     * Syntax describes the engine's SQL to the query editor; nil means standard SQL.
+     */
+    "syntax": SQLSyntax | null;
 }
 
 /**
@@ -154,6 +159,26 @@ export interface Option {
 }
 
 /**
+ * QualifierKind says what stands before the dot in a qualified table name.
+ */
+export enum QualifierKind {
+    /**
+     * The Go zero value for the underlying type of the enum.
+     */
+    $zero = "",
+
+    /**
+     * QualifierSchema is schema.table inside the connected database (PostgreSQL).
+     */
+    QualifierSchema = "schema",
+
+    /**
+     * QualifierDatabase is database.table across the server (MySQL, ClickHouse).
+     */
+    QualifierDatabase = "database",
+};
+
+/**
  * QueryBatch is every statement Execute ran, in order.
  */
 export interface QueryBatch {
@@ -181,6 +206,58 @@ export interface RowEdit {
     "cells": { [_ in string]?: any } | null;
     "deleted"?: boolean;
     "inserted"?: boolean;
+}
+
+/**
+ * SQLSyntax describes lexical rules, vocabulary and naming of one SQL dialect.
+ */
+export interface SQLSyntax {
+    /**
+     * Keywords may also be used as plain names; ReservedWords must be quoted.
+     * The two lists do not overlap.
+     */
+    "keywords": string[] | null;
+    "reservedWords": string[] | null;
+    "types": string[] | null;
+    "functions": string[] | null;
+
+    /**
+     * CaseSensitiveFunctions means function names must keep their spelling.
+     */
+    "caseSensitiveFunctions": boolean;
+
+    /**
+     * IdentifierQuotes are the characters that quote names; the first one is
+     * used for inserted names.
+     */
+    "identifierQuotes": string;
+
+    /**
+     * FoldsIdentifiers means unquoted names are lower-cased by the server, so
+     * names with capital letters need quotes.
+     */
+    "foldsIdentifiers": boolean;
+    "backslashEscapes": boolean;
+    "doubleQuotedStrings": boolean;
+    "dollarQuotedStrings": boolean;
+    "hashComments": boolean;
+
+    /**
+     * SpaceAfterDashes means -- starts a comment only before a space.
+     */
+    "spaceAfterDashes": boolean;
+    "operatorChars": string;
+
+    /**
+     * VariablePrefixes are characters that start a variable or parameter.
+     */
+    "variablePrefixes": string;
+    "qualifier": QualifierKind;
+
+    /**
+     * DefaultSchema holds tables that need no qualifier. Only for QualifierSchema.
+     */
+    "defaultSchema": string;
 }
 
 /**

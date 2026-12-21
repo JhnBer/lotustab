@@ -1,15 +1,20 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
+import { acceptCompletion, autocompletion } from "@codemirror/autocomplete";
 import { defaultKeymap, history, historyKeymap, indentWithTab } from "@codemirror/commands";
-import { sql } from "@codemirror/lang-sql";
 import { Compartment, EditorState } from "@codemirror/state";
-import { oneDark } from "@codemirror/theme-one-dark";
 import { EditorView, highlightActiveLine, keymap, lineNumbers, placeholder } from "@codemirror/view";
 import { useColorMode } from "@vueuse/core";
+import { sqlCompletionSources, type SqlCatalog } from "@/features/editor/sql/completion";
+import type { SqlLanguage } from "@/features/editor/sql/dialect";
+import { completionTheme, editorTheme } from "@/features/editor/sql/theme";
 
 const props = defineProps<{
   modelValue: string;
+  language: SqlLanguage;
+  /** Table and column names; without it only the language itself is completed. */
+  catalog?: SqlCatalog;
 }>();
 
 const emit = defineEmits<{
@@ -21,11 +26,19 @@ const host = ref<HTMLDivElement | null>(null);
 const mode = useColorMode();
 const { t, locale } = useI18n();
 const themeComp = new Compartment();
+const languageComp = new Compartment();
 const placeholderComp = new Compartment();
 let view: EditorView | undefined;
 
 function themeExtensions() {
-  return mode.value === "light" ? [] : [oneDark];
+  return editorTheme(mode.value === "light");
+}
+
+function languageExtensions() {
+  return [
+    props.language.dialect,
+    autocompletion({ override: sqlCompletionSources(props.language, () => props.catalog), icons: false }),
+  ];
 }
 
 function placeholderExtension() {
@@ -56,12 +69,10 @@ function createEditor() {
         lineNumbers(),
         highlightActiveLine(),
         history(),
-        sql(),
+        languageComp.of(languageExtensions()),
         placeholderComp.of(placeholderExtension()),
         keymap.of([
-          ...defaultKeymap,
-          ...historyKeymap,
-          indentWithTab,
+          // Before defaultKeymap, which binds Mod-Enter to "insert blank line".
           {
             key: "Mod-Enter",
             run: () => {
@@ -69,6 +80,10 @@ function createEditor() {
               return true;
             },
           },
+          ...defaultKeymap,
+          ...historyKeymap,
+          { key: "Tab", run: acceptCompletion },
+          indentWithTab,
         ]),
         EditorView.updateListener.of((update) => {
           if (update.docChanged) {
@@ -80,6 +95,7 @@ function createEditor() {
           ".cm-scroller": { overflow: "auto" },
           ".cm-content": { fontFamily: "var(--font-mono)" },
         }),
+        completionTheme,
         themeComp.of(themeExtensions()),
       ],
     }),
@@ -107,6 +123,15 @@ watch(mode, () => {
     effects: themeComp.reconfigure(themeExtensions()),
   });
 });
+
+watch(
+  () => props.language,
+  () => {
+    view?.dispatch({
+      effects: languageComp.reconfigure(languageExtensions()),
+    });
+  },
+);
 
 watch(locale, () => {
   view?.dispatch({

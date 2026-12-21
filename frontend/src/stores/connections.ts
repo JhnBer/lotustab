@@ -12,6 +12,7 @@ import {
   type Profile,
   type SaveProfileInput,
 } from "@/lib/wails";
+import { invalidateCatalog } from "@/features/editor/sql/catalogCache";
 import { useExplorerStore } from "@/stores/explorer";
 import { useQueryStore } from "@/stores/query";
 
@@ -101,6 +102,7 @@ export const useConnectionsStore = defineStore("connections", () => {
     for (const id of prev) {
       if (!still.has(id)) {
         useQueryStore().dropTableData(id);
+        invalidateCatalog(id);
       }
     }
   }

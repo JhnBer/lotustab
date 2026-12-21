@@ -85,6 +85,7 @@ export type {
   QueryBatch,
   QueryResult,
   RowEdit,
+  SQLSyntax,
   StatementResult,
   TableBrowseRequest,
   TableBrowseResult,

@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { writeClipboard } from "@/composables/useClipboardText";
+import { invalidateCatalog } from "@/features/editor/sql/catalogCache";
 import { errorMessage } from "@/lib/errors";
 import { QueryService, type TableRef } from "@/lib/wails";
 
@@ -61,6 +62,7 @@ async function drop() {
   dropping.value = true;
   try {
     await QueryService.DropTable(props.profileId, props.table);
+    invalidateCatalog(props.profileId);
     emit("update:open", false);
     emit("dropped");
   } catch (err) {
